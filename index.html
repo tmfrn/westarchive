@@ -2168,6 +2168,16 @@ body {
     let currentTeam = 'men';
     let fetchToken = 0;
 
+    // THE NEW SPREADSHEET. Paste its share link between the quotes.
+    // In the Sheets app: Share > General access > Anyone with the link > VIEWER.
+    // Never Editor: this link can be seen by anyone who looks at the page's code.
+    // The tabs must keep their names. While this is blank, the old sheet is used.
+    const SHEET_LINK = 'https://docs.google.com/spreadsheets/d/1ldAfao-dtLJ32d0xx6arWC5FfybUJmmi/edit';
+
+    const SHEET_ID = (SHEET_LINK.match(/\/d\/([A-Za-z0-9_-]{20,})/) || [])[1] || '';
+    const tabUrl = tab => SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(tab) : '';
+
+    // The old sheet.
     const CSV_URLS = {
         men: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQxBB-zrWbmuupGshRiy4GHwT6uDrqtK_fidvsb_KuzJXXzoHEJhjthdUVhtETIjQ/pub?output=csv',
         women: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQxBB-zrWbmuupGshRiy4GHwT6uDrqtK_fidvsb_KuzJXXzoHEJhjthdUVhtETIjQ/pub?gid=1259562151&single=true&output=csv'
@@ -2177,15 +2187,31 @@ body {
         women: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQxBB-zrWbmuupGshRiy4GHwT6uDrqtK_fidvsb_KuzJXXzoHEJhjthdUVhtETIjQ/pub?gid=1577136919&single=true&output=csv'
     };
 
-    // Published CSV of the Competitions sheet (File > Share > Publish to web >
-    // Competitions > CSV). While blank, the built-in lists in COMP_ORDER are used.
-    const COMPETITIONS_CSV_URL = '';
+    // If the new sheet can't be read, the old one is used, so the site never goes blank.
+    const OLD_URL = {};
+    let newSheetFailed = false;
+    if (SHEET_ID) {
+        [[CSV_URLS, 'men', 'Men'], [CSV_URLS, 'women', 'Women'], [GOALS_CSV_URLS, 'men', 'Men goals'], [GOALS_CSV_URLS, 'women', 'Women goals']].forEach(([set, team, tab]) => {
+            const url = tabUrl(tab); OLD_URL[url] = set[team]; set[team] = url;
+        });
+    }
+    async function getCsv(url, valid) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+        const text = await response.text();
+        if (!valid(text)) throw new Error('Invalid data received (not CSV)');
+        return text;
+    }
+    const validGoalsCsv = t => !!t && !t.includes('<!DOCTYPE') && /Scorer/.test(t.split('\n')[0]);
 
-    // Published CSV of the Managers sheet: one row per spell, columns
+    // While the new sheet isn't connected, the built-in lists in COMP_ORDER are used.
+    const COMPETITIONS_CSV_URL = tabUrl('Competitions');
+
+    // Managers tab: one row per spell, columns
     // Team (Men/Women), Manager, From, To (dd/mm/yyyy; leave To blank for the
     // current manager). While blank, spells are worked out from the Manager
     // column on the results sheet, if it has one.
-    const MANAGERS_CSV_URL = '';
+    const MANAGERS_CSV_URL = tabUrl('Managers');
 
     // Address shown in the Credits panel for corrections and removal requests.
     // The line is hidden while this is blank.
@@ -2635,6 +2661,7 @@ body {
             if (!String(match.Date || '').trim() && !String(match.Opposition || '').trim()) continue;
             MATCHES_DATA.push(match);
         }
+        prepareMatches();
         indexMatches();
         calculateRecords(); populateSummary(); populateSeasonFilter(); populateCompetitionFilter(); displayCurrentStreak();
         // BUG: goals often arrive before matches. aggregateGoals() needs
@@ -2689,12 +2716,16 @@ body {
             document.querySelector('.controls').classList.add('loading');
         }
         try {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Server returned ' + response.status);
-            const csvText = await response.text();
-            if (!validMatchesCsv(csvText)) throw new Error('Invalid data received (not CSV)');
+            let csvText, fromOld = false;
+            try { csvText = await getCsv(url, validMatchesCsv); }
+            catch (e) {
+                if (!OLD_URL[url]) throw e;
+                newSheetFailed = true;
+                if (showedSaved) throw e;
+                csvText = await getCsv(OLD_URL[url], validMatchesCsv); fromOld = true;
+            }
             if (myToken !== fetchToken) return;
-            writeSheetCache(url, csvText);
+            if (!fromOld) writeSheetCache(url, csvText);
             // Only redraw when the sheet has changed, so nothing jumps under the reader.
             if (!showedSaved || csvText !== saved.text) applyMatchesCsv(csvText);
         } catch (error) {
@@ -3944,7 +3975,7 @@ body {
         const nonCountingDateKeys = new Set(MATCHES_DATA.filter(m => isNonCounting(m)).map(m => matchKey(m)));
         const seasonGoals = {};
         GOALS_DATA.forEach(r => {
-            if (!r['Scorer'] || r['For/Against'] !== 'For' || r['Own Goal'] === 'Y') return;
+            if (!r['Scorer'] || r['For/Against'] !== 'For' || r['Own Goal'] === 'Y' || isGenericScorer(r['Scorer'])) return;
             const dk = goalKey(r);
             if (nonCountingDateKeys.has(dk)) return;
             const match = MATCHES_DATA.find(m => matchKey(m) === dk);
@@ -4111,7 +4142,7 @@ body {
         // Career goals: exclude non-counting matches and own goals
         const goals = GOALS_DATA.filter(r => {
             if (!(r['Scorer'] && r['Scorer'].trim() === name)) return false;
-            if (r['For/Against'] !== 'For' || r['Own Goal'] === 'Y') return false;
+            if (r['For/Against'] !== 'For' || r['Own Goal'] === 'Y' || isGenericScorer(r['Scorer'])) return false;
             return !nonCountingDateKeys.has(goalKey(r));
         });
         if (goals.length === 0) return;
@@ -4437,14 +4468,19 @@ body {
         const lines = csvText.split('\n').filter(l => l.trim()); const headers = parseCSVLine(lines[0]);
         GOAL_HEADER_DUPES = dupeHeaders(headers);
         GOALS_DATA = [];
+        const perScorer = headers.includes('Minutes');   // new layout: one row per scorer
+        const scorerRows = [];
         for (let i = 1; i < lines.length; i++) {
             if (!lines[i].trim()) continue;
             const values = parseCSVLine(lines[i]); const row = {};
             headers.forEach((h, idx) => { if (!(h in row) || !row[h]) row[h] = values[idx] || ''; });
+            if (perScorer) { scorerRows.push(row); continue; }
             // Empty rows below the data (no date, scorer or side) are skipped.
             if (!String(row.Date || '').trim() && !String(row.Scorer || '').trim() && !String(row['For/Against'] || '').trim()) continue;
             GOALS_DATA.push(normaliseGoalRow(row));
         }
+        GOAL_ROW_PROBLEMS = [];
+        if (perScorer) GOALS_DATA = expandScorerRows(scorerRows).map(normaliseGoalRow);
         aggregateGoals(); populateGsSeasonSelect(); renderGoalscorers(); renderMatches();
         goalsLoaded = true; maybeApplyHash();
     }
@@ -4459,12 +4495,16 @@ body {
         const showedSaved = !!(saved && saved.text && !saved.text.includes('<!DOCTYPE'));
         if (showedSaved) { try { applyGoalsCsv(saved.text); } catch (e) { console.warn('Saved goals data unusable:', e); } }
         try {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Goals sheet returned ' + response.status);
-            const csvText = await response.text();
-            if (!csvText || csvText.includes('<!DOCTYPE')) throw new Error('Invalid goals data');
+            let csvText, fromOld = false;
+            try { csvText = await getCsv(url, validGoalsCsv); }
+            catch (e) {
+                if (!OLD_URL[url]) throw e;
+                newSheetFailed = true;
+                if (showedSaved) throw e;
+                csvText = await getCsv(OLD_URL[url], validGoalsCsv); fromOld = true;
+            }
             if (myToken !== fetchToken) return;
-            writeSheetCache(url, csvText);
+            if (!fromOld) writeSheetCache(url, csvText);
             if (goalsFailed || !showedSaved || csvText !== saved.text) { goalsFailed = false; applyGoalsCsv(csvText); }
         } catch (error) {
             console.error('Error fetching goals data:', error);
@@ -4496,6 +4536,77 @@ body {
         return row;
     }
 
+    // Blank venue on a home game means the usual ground, from the point where
+    // venues were recorded for every match. Earlier blanks stay unknown.
+    const USUAL_GROUND = 'Brookburn Road';
+    const USUAL_GROUND_FROM = { men: new Date(2021, 6, 31), women: new Date(2025, 6, 1) };
+
+    function prepareMatches() {
+        const seen = {};
+        MATCHES_DATA.forEach(m => {
+            // Two matches on one date: number them by sheet order when there's no Match No.
+            const dk = normaliseDateKey(m.Date || '');
+            if (dk) { seen[dk] = (seen[dk] || 0) + 1; if (!String(m['Match No.'] || '').trim() && seen[dk] > 1) m['Match No.'] = String(seen[dk]); }
+            const d = parseDate(m.Date);
+            if (m['Home/Away'] === 'H' && !String(m.Venue || '').trim() && d && d >= USUAL_GROUND_FROM[currentTeam]) m.Venue = USUAL_GROUND;
+        });
+    }
+
+    // Goals tab with one row per scorer: Date (first row of each match only),
+    // Scorer, Minutes ("18, 39p, 90+1, 86og", ? = unknown), Side (blank = West,
+    // Opp = opponents). Turned into one row per goal for the rest of the page.
+    let GOAL_ROW_PROBLEMS = [];
+    function expandScorerRows(rows) {
+        GOAL_ROW_PROBLEMS = [];
+        const out = []; let date = '', matchNo = '';
+        rows.forEach((r, i) => {
+            const rawDate = String(r.Date || '').trim(), scorer = String(r.Scorer || '').trim();
+            const mins = String(r.Minutes || '').trim(), side = String(r.Side || '').trim().toLowerCase();
+            if (!rawDate && !scorer && !mins && !side) return;
+            const problem = why => GOAL_ROW_PROBLEMS.push('Row ' + (i + 2) + ' · ' + (scorer || '(no scorer)') + ' · ' + why);
+            if (rawDate) {
+                const two = rawDate.match(/^(.*?)\s*\((\d+)\)$/);
+                date = two ? two[1] : rawDate; matchNo = two ? two[2] : '';
+            }
+            if (!date) { problem('no match date above it'); return; }
+            if (!scorer && !mins) { problem('no scorer or minutes'); return; }
+            const fa = ['', 'west', 'w'].includes(side) ? 'For' : ['opp', 'opposition', 'o'].includes(side) ? 'Against' : null;
+            if (!fa) { problem('Side "' + r.Side + '" not understood'); return; }
+            (mins || '?').split(/[,;]/).map(t => t.trim().replace(/['\u2019]/g, '')).filter(Boolean).forEach(t => {
+                const m = t.match(/^(\d{1,3}(?:\s*\+\s*\d{1,2})?|\?)?\s*(pen|p|og)?$/i);
+                if (!m) { problem('"' + t + '" in Minutes not understood'); return; }
+                const minute = (!m[1] || m[1] === '?') ? '' : m[1].replace(/\s/g, '');
+                const kind = (m[2] || '').toLowerCase();
+                const og = kind === 'og' || /^(own goal|og)$/i.test(scorer);
+                // Nothing known at all: a blank scorer, so the card says "not recorded".
+                const name = (!scorer || scorer === '?') ? ((minute || kind) ? 'Unknown' : '') : scorer;
+                out.push({ Date: date, 'Match No.': matchNo, Scorer: name, Minute: minute,
+                           Type: og ? 'OG' : kind ? 'Pen' : '', 'For/Against': fa });
+            });
+        });
+        return out;
+    }
+
+    // Half-time score from the goals, when none was typed and every goal has a
+    // known minute. A typed score always wins.
+    function halfTimeFromGoals(m) {
+        const gf = m['Goals For'], ga = m['Goals Against'];
+        if (gf == null || ga == null || isAbandoned(m)) return null;
+        const s = scorersByDate[matchKey(m)] || { west: [], opp: [] };
+        if (s.west.length !== gf || s.opp.length !== ga) return null;
+        const base = g => parseInt(String(g.minute || '').split('+')[0], 10);
+        if ([...s.west, ...s.opp].some(g => !(base(g) > 0))) return null;
+        return [s.west.filter(g => base(g) <= 45).length, s.opp.filter(g => base(g) <= 45).length];
+    }
+    function fillHalfTimes() {
+        MATCHES_DATA.forEach(m => {
+            if (m._htWorkedOut) { m['HT Goals For'] = null; m['HT Goals Against'] = null; m._htWorkedOut = false; }
+            if (m['HT Goals For'] != null || m['HT Goals Against'] != null) return;
+            const ht = halfTimeFromGoals(m);
+            if (ht) { m['HT Goals For'] = ht[0]; m['HT Goals Against'] = ht[1]; m._htWorkedOut = true; }
+        });
+    }
+
     function indexMatches() {
         matchesByKey = {};
         MATCHES_DATA.forEach(m => { const k = matchKey(m); if (k && !matchesByKey[k]) matchesByKey[k] = m; });
@@ -4511,7 +4622,7 @@ body {
         const excludedEraDateKeys = preNLSDateKeys();
         // playerGoals and playerMilestones only count goals from counting, in-era matches
         const westGoals = GOALS_DATA.filter(r => {
-            if (r['For/Against'] !== 'For' || r['Own Goal'] === 'Y' || !(r['Scorer'] || '').trim()) return false;
+            if (r['For/Against'] !== 'For' || r['Own Goal'] === 'Y' || isGenericScorer(r['Scorer']) || !(r['Scorer'] || '').trim()) return false;
             const dk = goalKey(r);
             return !nonCountingDateKeys.has(dk) && !excludedEraDateKeys.has(dk);
         }).slice().sort((a, b) => { const da = parseDate(a['Date']), db = parseDate(b['Date']); if (!da && !db) return 0; if (!da) return 1; if (!db) return -1; return da - db; });
@@ -4526,14 +4637,15 @@ body {
         GOALS_DATA.forEach(row => {
             const dateKey = goalKey(row); const forAgainst = row['For/Against']; const isOG = row['Own Goal'] === 'Y';
             const name = (row['Scorer'] || '').trim(); const minute = (row['Minute'] || '').trim(); const isPen = row['Penalty'] === 'Y';
-            if (forAgainst === 'For' && !isOG && name && !nonCountingDateKeys.has(dateKey) && !excludedEraDateKeys.has(dateKey)) playerGoals[name] = (playerGoals[name] || 0) + 1;
+            if (forAgainst === 'For' && !isOG && name && !isGenericScorer(name) && !nonCountingDateKeys.has(dateKey) && !excludedEraDateKeys.has(dateKey)) playerGoals[name] = (playerGoals[name] || 0) + 1;
             // scorersByDate includes ALL matches (so scorers show on any match card)
             if (!name) return;
             const entry = { name, minute, pen: isPen, og: isOG };
             if (dateKey) { if (!scorersByDate[dateKey]) scorersByDate[dateKey] = { west: [], opp: [] }; if (forAgainst === 'For') scorersByDate[dateKey].west.push(entry); else scorersByDate[dateKey].opp.push(entry); }
         });
-        function parseMinute(m) { if (!m || m.toString().trim() === '0') return 999; const parts = m.toString().split('+'); return parseInt(parts[0], 10) * 100 + (parts[1] ? parseInt(parts[1], 10) : 0); }
+        function parseMinute(m) { if (!m || m.toString().trim() === '0') return 99999; const parts = m.toString().split('+'); return parseInt(parts[0], 10) * 100 + (parts[1] ? parseInt(parts[1], 10) : 0); }
         Object.values(scorersByDate).forEach(game => { game.west.sort((a, b) => parseMinute(a.minute) - parseMinute(b.minute)); game.opp.sort((a, b) => parseMinute(a.minute) - parseMinute(b.minute)); });
+        fillHalfTimes();
     }
 
     function renderGoalscorers() {
@@ -4551,7 +4663,7 @@ body {
             const excludedEraKeys = preNLSDateKeys();
             const seasonGoals = {};
             GOALS_DATA.forEach(r => {
-                if (!r['Scorer'] || r['For/Against'] !== 'For' || r['Own Goal'] === 'Y') return;
+                if (!r['Scorer'] || r['For/Against'] !== 'For' || r['Own Goal'] === 'Y' || isGenericScorer(r['Scorer'])) return;
                 const dk = goalKey(r);
                 if (nonCountingDateKeys.has(dk) || excludedEraKeys.has(dk)) return;
                 const match = matchesByKey[dk];
@@ -4592,7 +4704,7 @@ body {
         // Grassroots seasons only appear here when the era toggle is on.
         const excludedEraKeys = preNLSDateKeys();
         GOALS_DATA.forEach(r => {
-            if (!r['Scorer'] || r['For/Against'] !== 'For' || r['Own Goal'] === 'Y') return;
+            if (!r['Scorer'] || r['For/Against'] !== 'For' || r['Own Goal'] === 'Y' || isGenericScorer(r['Scorer'])) return;
             const dk = goalKey(r);
             if (excludedEraKeys.has(dk)) return;
             const match = matchesByKey[dk];
@@ -4673,6 +4785,7 @@ body {
             rebuildLeagueComps();
             if (MATCHES_DATA.length) {
                 populateCompetitionFilter();
+                if (activeModalId() === 'checkOverlay') showDataCheck();
                 const body = document.getElementById('attendanceBody');
                 if (body && body.classList.contains('open')) drawAttendanceChart();
             }
@@ -5028,7 +5141,7 @@ body {
         const dateKey = matchKey(match);
         const scorers = scorersByDate[dateKey];
         // 0-0 games are valid — no goals needed
-        if (gf === 0 && ga === 0) return true;
+        if (gf === 0 && ga === 0) return !match._htWorkedOut;
         // must have scorer entries
         if (!scorers) return false;
         // goal counts must match
@@ -5445,6 +5558,9 @@ body {
         const sections = [];
         const add = (title, help, items, okText) => sections.push({ title, help, items, okText });
 
+        add('New spreadsheet', !SHEET_LINK ? 'Not connected yet, so the site is reading the old sheet.' : newSheetFailed || !SHEET_ID ? 'Check that it is shared as Anyone with the link, Viewer, and that the tab names haven\'t changed.' : 'Connected. The site is reading the new spreadsheet.',
+            SHEET_LINK && (newSheetFailed || !SHEET_ID) ? [SHEET_ID ? 'The new spreadsheet couldn\'t be read. You\'re seeing the old sheet or a saved copy.' : 'The link in SHEET_LINK isn\'t a Google Sheets link.'] : []);
+
         add('Repeated column names', 'A column name that appears twice in a sheet. The site keeps the first filled-in value; delete the extra column.',
             [...MATCH_HEADER_DUPES.map(h => '<strong>Results:</strong> ' + esc(h)), ...GOAL_HEADER_DUPES.map(h => '<strong>Goals:</strong> ' + esc(h))]);
 
@@ -5474,7 +5590,7 @@ body {
         add('Goal rows that don\'t match the score', 'A side with some goal rows, but not as many as its score. Sides with no rows at all aren\'t listed.', mismatches);
 
         const keys = new Set(MATCHES_DATA.map(matchKey));
-        add('Goal rows with no matching match', 'Usually a typo in the date, or a missing Match No. on a double-header.',
+        add('Goal rows with no matching match', 'Usually a typo in the date, or a second match on the same day that needs (2) after its date.',
             GOALS_DATA.filter(r => goalKey(r) && !keys.has(goalKey(r))).map(r => esc(r.Date) + (r['Match No.'] ? ' #' + esc(r['Match No.']) : '') + ' · ' + esc(r.Scorer || '(no scorer)') + ' · ' + esc(r['For/Against'])));
 
         const blankScorer = {};
@@ -5496,6 +5612,29 @@ body {
 
         add('Penalty shootout after a match that wasn\'t drawn', 'A shootout score is recorded but the score isn\'t level.',
             MATCHES_DATA.filter(m => hasPens(m) && m['Goals For'] !== m['Goals Against']).map(label));
+
+        add('Goal rows the site can\'t read', 'These goals are missing from the site until the row is fixed.', GOAL_ROW_PROBLEMS.map(esc));
+
+        const htClash = [];
+        MATCHES_DATA.forEach(m => {
+            if (m._htWorkedOut || m['HT Goals For'] == null) return;
+            const ht = halfTimeFromGoals(m);
+            if (ht && (ht[0] !== m['HT Goals For'] || ht[1] !== m['HT Goals Against'])) htClash.push(label(m) + ' · typed ' + m['HT Goals For'] + '–' + m['HT Goals Against'] + ', goals say ' + ht[0] + '–' + ht[1] + ' (West first)');
+        });
+        add('Half-time score disagrees with the goal minutes', 'Either the half-time score, a minute or a goal\'s side is wrong.', htClash);
+
+        // Same surname and the first three letters match, e.g. Beth / Bethany Wilson.
+        const west = {};
+        GOALS_DATA.forEach(r => { const n = (r.Scorer || '').trim(); if (n && r['For/Against'] === 'For' && r['Own Goal'] !== 'Y' && !isGenericScorer(n)) west[n] = (west[n] || 0) + 1; });
+        const wn = Object.keys(west).sort(), alike = [];
+        wn.forEach((a, i) => wn.slice(i + 1).forEach(b => {
+            const x = a.toLowerCase().split(/\s+/), y = b.toLowerCase().split(/\s+/);
+            if (x.length > 1 && y.length > 1 && x[x.length - 1] === y[y.length - 1] && x[0].slice(0, 3) === y[0].slice(0, 3)) alike.push(esc(a) + ' (' + west[a] + ') / ' + esc(b) + ' (' + west[b] + ')');
+        }));
+        add('West scorers who might be the same player', 'Similar names have separate totals. Use one spelling if they\'re the same person.', alike);
+
+        const once = wn.filter(n => west[n] === 1).length ? GOALS_DATA.filter(r => r['For/Against'] === 'For' && west[(r.Scorer || '').trim()] === 1).map(r => ({ r: r, d: parseDate(r.Date) })).filter(x => x.d).sort((a, b) => b.d - a.d).slice(0, 10) : [];
+        add('Newest West scorers with one goal', 'Not errors. A quick look here catches a misspelt name.', once.map(x => esc(x.r.Scorer) + ' · ' + esc(formatDateShort(x.r.Date))));
 
         add('Half-time score higher than full-time', 'One side has more goals at half-time than at the end.',
             MATCHES_DATA.filter(m => m['HT Goals For'] != null && m['Goals For'] != null && (m['HT Goals For'] > m['Goals For'] || m['HT Goals Against'] > m['Goals Against'])).map(label));
