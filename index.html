@@ -558,6 +558,18 @@ body:not([data-tab=latest]) #hero{padding-top:4px}
 #tick .seg.now span::after{background:#fff}
 #tick .set .seg::after,#tick .set .seg>span:last-child::after{content:none}
 #tick .seg{padding-right:18px}
+/* ---- desktop ---- */
+#tick button{padding-left:3%}
+@media(min-width:900px){
+ #hero{align-items:flex-start}
+ #hero .say{position:sticky;top:calc(var(--bar-h) + 40px);padding-top:32px}
+ dialog .sels{grid-template-columns:1fr 1fr}
+ .list>*:nth-last-child(2):nth-child(odd){border-bottom:0!important}
+ .dock{top:0;bottom:auto;z-index:5;width:max-content;left:50%;right:auto;translate:-50% 0;padding:7px 0;border:0;background:none}
+ #tabs{height:53px;width:min(470px,46vw)}#tabs button{height:53px}
+ .dock #find{width:49px;height:49px}
+ body{padding-bottom:40px}
+}
 </style>
 <main><div class="wrap" id="main"></div></main>
 <div class="glass" id="team" role="group" aria-label="Team"><i class="shine"></i><i class="lens"></i><button data-team="m" aria-pressed="true">Men</button><button data-team="w" aria-pressed="false">Women</button></div>
