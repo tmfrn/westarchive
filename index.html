@@ -548,6 +548,16 @@ body:not([data-tab=latest]) #hero{padding-top:4px}
 .chip{padding:8px 12px;font-size:15px;letter-spacing:-.03em}
 @media(max-width:340px){.wdl,.form{gap:6px}}
 @media(min-width:700px){#tick button{transform:rotate(-.7deg)}#tick{padding:36px 0 32px}}
+/* strip in two parts: this season on blue, records on black */
+#tick button{padding:0}
+#tick .set{align-items:stretch}
+#tick .seg{display:flex;align-items:center;flex:none;padding:11px 0 11px 18px}
+#tick .seg.now{background:var(--acc)}#tick .seg.rec{background:var(--wk)}
+#tick .seg b{flex:none;margin-right:18px;padding:2px 9px;background:#fff;color:var(--wk);font-weight:800;border-radius:3px}
+#tick .seg.now b{color:var(--wb)}
+#tick .seg.now span::after{background:#fff}
+#tick .set .seg::after,#tick .set .seg>span:last-child::after{content:none}
+#tick .seg{padding-right:18px}
 </style>
 <main><div class="wrap" id="main"></div></main>
 <div class="glass" id="team" role="group" aria-label="Team"><i class="shine"></i><i class="lens"></i><button data-team="m" aria-pressed="true">Men</button><button data-team="w" aria-pressed="false">Women</button></div>
@@ -904,11 +914,21 @@ const tick=document.createElement('div');tick.id='tick';tick.hidden=true;$('main
 tick.addEventListener('click',e=>{e.stopPropagation();held=!held;tick.firstChild.setAttribute('aria-pressed',held)});
 function strip(){
  tick.hidden=view!=='latest';if(tick.hidden)return;
- const C=comp(),H=C.filter(m=>m.h==='H'&&m.at),T=Object.entries(tally(C)).sort((a,b)=>b[1].length-a[1].length),w=bigW(C)[0],r=longest(C,RUNS.won[1]),u=longest(C,RUNS.unbeaten[1]),hi=[...H].sort((a,b)=>b.at-a.at)[0],g=[...C].sort((a,b)=>b.f+b.a-a.f-a.a)[0];
- const F=[w&&`Biggest win ${mini(w)}`,T[0]&&!(T[1]&&T[1][1].length===T[0][1].length)&&`Top scorer ${E(T[0][0])}, ${T[0][1].length}`,hi&&`Record home crowd ${num(hi.at)} v ${E(hi.o)}`,r.length>1&&`Wins in a row ${r.length}`,u.length>1&&`Unbeaten ${u.length}`,g&&g!==w&&`Most goals ${mini(g)}`].filter(Boolean);
- const k=F.join();if(k===tickKey)return;tickKey=k;if(!F.length)return tick.hidden=true;
- const set=x=>`<span class="set"${x}>${F.map(f=>`<span>${f}</span>`).join('')}</span>`;
- tick.innerHTML=`<button aria-pressed="${held}" aria-label="Pause. ${F.join('. ')}"><span class="run_">${set('')}${set(' aria-hidden="true"')}</span></button>`;
+ const A=comp(),last=A.at(-1);if(!last){tick.hidden=true;return}
+ const S=A.filter(m=>m.s===last.s),old=(Date.now()-new Date(last.d))/864e5>75,when=l=>l[0].s===l.at(-1).s?l[0].s:l[0].s+' to '+l.at(-1).s;
+ const top=C=>{const T=Object.entries(tally(C)).sort((a,b)=>b[1].length-a[1].length),L=T.filter(x=>x[1].length===T[0][1].length);return L.length&&L.length<3?L:null};
+ const crowd=C=>C.filter(m=>m.h==='H'&&m.at).sort((a,b)=>b.at-a.at)[0];
+ // This season: results so far, top scorer, biggest win, biggest home crowd
+ const c=rec3(S),st=top(S),sw=bigW(S)[0],sc=crowd(S);
+ const now=[`Won ${c.W}, drawn ${c.D}, lost ${c.L}`,st&&`Top scorer${st.length>1?'s':''} ${st.map(x=>E(x[0])).join(' and ')}, ${st[0][1].length}`,sw&&`Biggest win ${mini(sw)}`,sc&&`Biggest home crowd ${num(sc.at)} v ${E(sc.o)}`].filter(Boolean);
+ // Records: every one says when it happened, so none can pass for current form
+ const rt=top(A),w=bigW(A)[0],hi=crowd(A),g=[...A].sort((a,b)=>b.f+b.a-a.f-a.a)[0];
+ const run=(k,t)=>{const l=longest(A,RUNS[k][1]);return l.length>1&&`${t} ${l.length} matches, ${current(A,RUNS[k][1])===l.length?'still going':when(l)}`};
+ const recs=[w&&`Biggest win ${mini(w)}, ${w.s}`,rt&&`Record scorer${rt.length>1?'s':''} ${rt.map(x=>E(x[0])).join(' and ')}, ${rt[0][1].length} goals`,hi&&`Record home crowd ${num(hi.at)} v ${E(hi.o)}, ${hi.s}`,run('won','Longest winning run'),run('unbeaten','Longest unbeaten run'),g&&g!==w&&`Most goals ${mini(g)}, ${g.s}`].filter(Boolean);
+ const n1=old?'Last season':'This season',n2_=era&&team==='m'?'All-time records':'Records since '+since();
+ const k=[n1,...now,n2_,...recs].join();if(k===tickKey)return;tickKey=k;
+ const seg=(cl,t,F)=>`<span class="seg ${cl}"><b>${t}</b>${F.map(f=>`<span>${f}</span>`).join('')}</span>`,set=x=>`<span class="set"${x}>${seg('now',n1,now)}${seg('rec',n2_,recs)}</span>`;
+ tick.innerHTML=`<button aria-pressed="${held}" aria-label="Pause. ${n1}: ${now.join('. ')}. ${n2_}: ${recs.join('. ')}"><span class="run_">${set('')}${set(' aria-hidden="true"')}</span></button>`;
  const wd=tick.querySelector('.set').offsetWidth;tick.style.setProperty('--dur',Math.max(12,wd/45)+'s');
 }
 // Whole numbers roll into place, then the original text goes back.
