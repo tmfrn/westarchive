@@ -17,6 +17,11 @@
     <meta name="theme-color" content="#FBFBF9">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23374DF5'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-size='19' font-weight='700' fill='%23fff' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E">
     <style>
+/* Fonts in this file, each under the SIL Open Font License 1.1 (https://openfontlicense.org):
+   Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+   Geist: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+   JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) */
+
 :root{color-scheme:light;--ink:#07142b;--soft:#26364e;--rule:rgba(7,20,43,.14);--blue:#0b63ce;--win:#0b7a3e;--draw:#4a586d;--loss:#c22a20}
 *{box-sizing:border-box;min-width:0}html{background:#e3ecf7}
 body{margin:0;color:var(--ink);font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -1072,9 +1077,9 @@ addEventListener('touchstart',()=>{},{passive:true});
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.btn.main,.seek');if(!b||calm.matches||!e.clientX)return;for(const a of[-150,-90,-30]){const i=document.createElement('i');i.className='brst';i.style.left=e.clientX+'px';i.style.top=e.clientY+'px';document.body.append(i);i.animate([{transform:`rotate(${a}deg) translateX(14px)`},{transform:`rotate(${a}deg) translateX(30px) scaleX(.4)`}],{duration:220,easing:'ease-out'}).onfinish=()=>i.remove()}},true);
 // AI acknowledgement: a labelled bar at the top of Latest that opens a pop-up. The wording is Tom's: don't change it.
 const ACK={title:'AI acknowledgement',
- intro:'I think people have a responsibility to be transparent about when they use AI in projects so that others can decide if they want to engage with them. I used Claude to help build Pocket West and it is very much ‘vibecoded’. Without Claude, Pocket West would be a spreadsheet with a very basic frontend.',
- parts:[['What I used AI for',['The entirety of the code','Frontend design','Converting some old results, scorers and attendances into the right format to add to the spreadsheet']],
-  ['What I didn’t use it for',['The idea for the website and its features','Any words you read on this website. From the choice of the word ‘losses’ instead of ‘defeats’ to full sentences (like this AI statement), every word you can see on this website has been chosen by me','Researching results, scorers and attendances, for which I am indebted to the work of others whose names you can find in the <button type="button" class="inl" data-tocredits>credits</button>','Adding new matches and details to the spreadsheet']]]};
+ intro:'I think people have a responsibility to be transparent about when they use AI in projects so that others can decide if they want to engage with them. I used Claude to help build Pocket West and it is very much vibe coded – i.e. I used plain language to tell AI what to build. Without Claude, Pocket West would be a spreadsheet with a very basic frontend.',
+ parts:[['What I used AI for',['The entirety of the code','The frontend design. I asked Claude to use <a class="inl" href="https://www.aicssanimations.com/directory/Motion-Prompts/neo-brutalist-ui" target="_blank" rel="noopener">AI CSS Animations</a>, <a class="inl" href="https://www.nngroup.com/articles/neobrutalism/" target="_blank" rel="noopener">Nielsen Norman Group’s guide to neobrutalism by Hayat Sheikh</a> and <a class="inl" href="https://neubrutalism.com" target="_blank" rel="noopener">Neubrutalism.com</a>','Converting some old results, scorers and attendances into the right format to add to the spreadsheet']],
+  ['What I didn’t use it for',['The concept of the website and its features','Any words you read on this website. From the choice of the word ‘losses’ instead of ‘defeats’ to full sentences (like this AI statement), every word you can see on this website has been written or chosen by me','Researching results, scorers and attendances – for much of which I am indebted to the work of others whose names you can find in the <button type="button" class="inl" data-tocredits>credits</button>','Adding new matches and details to the spreadsheet']]]};
 const ackBar=document.createElement('button');ackBar.id='ack';ackBar.type='button';ackBar.setAttribute('aria-haspopup','dialog');
 ackBar.innerHTML=`<b aria-hidden="true">i</b><span>${ACK.title}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 const topRow=document.createElement('div');topRow.className='toprow';$('seek').before(topRow);topRow.append(ackBar,$('seek'));
