@@ -47,6 +47,7 @@ small,.s{display:block;font-size:13px;line-height:16px;color:var(--soft)}.sub{co
 </style>
 </head>
 <body>
+<div id="topbar" aria-hidden="true"></div>
 <style>
 .bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#e3ecf7}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -597,8 +598,10 @@ body:not([data-tab=latest]) #hero{padding-top:4px}
 .ck b{color:#1B7A3D}.ck b.bad{color:#C4231F}
 .mg{display:flex!important;justify-content:space-between;align-items:center;gap:12px}.mg>span{min-width:0}.mg>b{flex:none;width:auto!important;min-width:0;text-align:right;white-space:nowrap}
 /* ===== Audit fixes, 1 Jan 2027 ===== */
-/* the bars carry on past the screen edge, so the page can't show through if the phone nudges them */
-body::before{top:-160px;height:calc(var(--bar-h) + env(safe-area-inset-top) + 160px)}
+/* the top bar is a real, sticky part of the page. Its cover carries on upwards, so nothing shows behind the clock on an iPhone */
+body::before{content:none!important}
+#topbar{position:-webkit-sticky;position:sticky;top:0;z-index:4;height:var(--bar-h);margin-bottom:calc(-1*var(--bar-h));background:#FBFBF9;border-bottom:3px solid #191919;box-sizing:border-box}
+#topbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:#FBFBF9}
 @media(max-width:899px){.dock::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:#fff}}
 #tabs,#team{touch-action:manipulation}
 /* the 'checking' message floats above the menu, so nothing moves when it comes and goes */
@@ -621,6 +624,22 @@ body::before{top:-160px;height:calc(var(--bar-h) + env(safe-area-inset-top) + 16
 }
 /* runs: numbers line up, and matching runs are listed underneath */
 .runs button{display:flex;flex-direction:column;justify-content:flex-start}.runs .rd+.rd{margin-top:4px}
+/* ===== attendance chart: solid blocks, square corners, hard shadows ===== */
+#cv{height:260px}
+#cv line{stroke:var(--line);stroke-width:2}#cv .base{stroke:var(--wk);stroke-width:3}
+#cv .sd{fill:var(--wk)!important;stroke:none!important}
+#cv .hi{fill:#fff;stroke:var(--wk);stroke-width:2}
+#cv .av,#cv [aria-pressed=true] .av{fill:var(--wb);stroke:var(--wk);stroke-width:2}
+#cv .on .hi,#cv [aria-pressed=true] .hi{fill:#FFF;stroke:var(--wk)}
+#cv .on .av,#cv [aria-pressed=true] .av{fill:var(--wk)}
+#cv .tg{fill:var(--wk);stroke:none}#cv .on .tt{fill:#fff;font-weight:700}
+.key{gap:20px;padding-top:16px;font-size:14px}.key i{width:16px;height:16px;border-radius:0}.key i.av{background:var(--wb)}
+#cd h3{margin-bottom:4px}#cd .more{margin-top:20px;gap:8px}
+/* anything you can tap in a list of facts is blue with an arrow; plain facts are black without one */
+button.kv b{color:var(--wb);display:flex;align-items:center;justify-content:flex-end;gap:8px}
+button.kv b::after,.go_::after{content:"";flex:none;box-sizing:content-box;width:8px;height:8px;border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg);margin-right:2px}
+#hero .card button.kv b{color:inherit}
+.go_::after{display:inline-block;margin:0 0 2px 10px}
 </style>
 <main><div class="wrap" id="main"></div></main>
 <div class="glass" id="team" role="group" aria-label="Team"><i class="shine"></i><i class="lens"></i><button data-team="m" aria-pressed="true">Men</button><button data-team="w" aria-pressed="false">Women</button></div>
@@ -735,13 +754,16 @@ const crowds=()=>{const S={};mine().forEach(m=>{if(m.h==='H'&&m.at&&!m.k&&(cmode
  return Object.entries(S).map(([s,l])=>{const o=[...l].sort((a,b)=>b.at-a.at);return{s,l,avg:Math.round(sum(l,'at')/l.length),hi:o[0],lo:o.at(-1)}})};
 function chart(){
  const A=crowds(),box=$('cv');if(!box||!A.length)return;if(!A.some(x=>x.s===csel))csel=A.at(-1).s;
- const W=box.clientWidth,H=236,L=40,T=22,B=28,top=Math.max(...A.map(x=>x.hi.at)),st=[50,100,200,250,500,1000].find(s=>top/s<=4.5)||1000,mx=Math.ceil(top/st)*st,w=(W-L)/A.length,y=v=>T+(H-T-B)*(1-v/mx),bw=Math.min(w*.68,44),every=Math.ceil(44/w);
- let g='';for(let v=0;v<=mx;v+=st)g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`;
- A.forEach((x,i)=>{const cx=L+w*(i+.5),on=x.s===csel,h=y(0)-y(x.avg),r=Math.min(5,h,bw/2);
-  g+=`<g data-bar="${x.s}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.s}, average ${num(x.avg)}, biggest ${num(x.hi.at)}" class="${on?'on':''}"><rect class="hit" x="${cx-w/2}" y="0" width="${w}" height="${H}"/><path d="M${cx-bw/2} ${y(0)}v${-(h-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${h-r}z"/><circle cx="${cx}" cy="${y(x.hi.at)}" r="4"/>`+((A.length-1-i)%every===0?`<text x="${Math.min(cx,W-16)}" y="${H-8}" text-anchor="middle">${x.s.slice(2)}</text>`:'')+'</g>'});
- box.innerHTML=`<svg width="${W}" height="${H}" role="group" aria-label="Average and biggest home attendance by season">${g}</svg>`;
+ // Each season is one block: as tall as its biggest attendance, filled up to its average.
+ const W=box.clientWidth,H=260,L=42,T=16,B=36,top=Math.max(...A.map(x=>x.hi.at)),st=[50,100,200,250,500,1000].find(s=>top/s<=4.5)||1000,mx=Math.ceil(top/st)*st,w=(W-L)/A.length,y=v=>T+(H-T-B)*(1-v/mx),sh=w<24?2:3,bw=Math.round(Math.min(w-sh-4,40)),every=w<15?5:Math.ceil(53/w),sel=A.findIndex(x=>x.s===csel);
+ const block=(c,x,v)=>`<path class="${c}" d="M${x} ${y(0)}V${y(v)}H${x+bw}V${y(0)}z"/>`;
+ const at=(i,e)=>Math.max(L+e-6,Math.min(L+w*(i+.5)-sh/2,W-e));
+ let g='';for(let v=st;v<=mx;v+=st)g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`;for(let v=0;v<=mx;v+=st)g+=`<text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`;
+ A.forEach((x,i)=>{const cx=L+w*(i+.5)-sh/2,on=i===sel,l=Math.round(cx-bw/2),e=on?25:19,tx=at(i,e),near=Math.abs(at(i,19)-at(sel,25))<50;
+  g+=`<g data-bar="${x.s}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.s}, average ${num(x.avg)}, biggest ${num(x.hi.at)}" class="${on?'on':''}"><rect class="hit" x="${cx-w/2}" y="0" width="${w}" height="${H}"/><path class="sd" d="M${l+sh} ${y(0)}V${y(x.hi.at)+sh}H${l+bw+sh+1}V${y(0)}z"/>${block('hi',l,x.hi.at)}${block('av',l,x.avg)}${on?`<rect class="tg" x="${tx-25}" y="${H-28}" width="50" height="24"/>`:''}${on||!near&&(A.length-1-i)%every===0?`<text class="tt" x="${tx}" y="${H-11}" text-anchor="middle">${x.s.slice(2)}</text>`:''}</g>`});
+ box.innerHTML=`<svg width="${W}" height="${H}" role="group" aria-label="Average and biggest home attendance by season">${g}<line class="base" x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
  const x=A.find(x=>x.s===csel);
- $('cd').innerHTML=`<h3>${x.s}</h3>`+kv([['Average',num(x.avg)],['Biggest',`${num(x.hi.at)} v ${E(x.hi.o)}`,`data-match="${id(x.hi)}"`],['Smallest',`${num(x.lo.at)} v ${E(x.lo.o)}`,`data-match="${id(x.lo)}"`],['Every attendance',plural(x.l.length,'match'),`data-crowd="${x.s}"`]]);
+ $('cd').innerHTML=`<h3>${x.s}</h3>`+kv([['Average',num(x.avg)],['Biggest',`${num(x.hi.at)} v ${E(x.hi.o)}`,`data-match="${id(x.hi)}"`],['Smallest',`${num(x.lo.at)} v ${E(x.lo.o)}`,`data-match="${id(x.lo)}"`]])+`<button class="more go_" data-crowd="${x.s}">See all ${x.l.length} attendances</button>`;
 }
 function crowdSheet(s){const x=crowds().find(x=>x.s===s);if(!x)return;sheet(`Home attendances, ${s}`,`<p class="sub" style="margin-bottom:16px">Average ${num(x.avg)} from ${plural(x.l.length,cmode==='all'?'home match':'home league match')}.</p><div class="list">${x.l.map(m=>`<button class="bar two" data-match="${id(m)}"><span><strong>${E(m.o)}</strong><small>${day(m.d)}</small></span><b>${num(m.at)}</b><u style="--v:${m.at/x.hi.at*100}%"></u></button>`).join('')}</div>`)}
 
@@ -928,7 +950,7 @@ crowds(){
  hero(`Average home ${cmode==='all'?'':'league '}attendance, ${x.s}`,num(x.avg)+'<span class="unit">a match</span>',p?d?`${d>0?'Up':'Down'} ${Math.abs(d)}% on last season`:'Level with last season':'First season on record',p?`${num(p.avg)} was the average in ${p.s}`:'',
  facts([['Best season',best.s],['Average',num(best.avg)],['Record home attendance',`${num(hi.at)} v ${E(hi.o)}`,1]]),[['This season',`data-crowd="${x.s}"`],['Top attendances','data-go="ranks"']]);
  const R=comp().filter(m=>m.at&&(cven==='all'||m.h===cven)).sort((a,b)=>crank==='big'?b.at-a.at:a.at-b.at||(a.d<b.d?-1:1)),mx=Math.max(...A.map(x=>x.avg));
- $('main').innerHTML=`<section><div class="head"><h2>Attendance over time</h2></div>${chips([['league','League only'],['all','League and cup']],cmode,'cmode')}<p class="key"><span><i></i>Average</span><span><i class="dot"></i>Biggest</span></p><div id="cv"></div><p class="s" style="padding:0 8px 12px">Tap a season for more</p><div id="cd" aria-live="polite"></div></section>
+ $('main').innerHTML=`<section><div class="head"><h2>Attendance over time</h2></div>${chips([['league','League only'],['all','League and cup']],cmode,'cmode')}<p class="key"><span><i class="av"></i>Average</span><span><i></i>Biggest</span></p><div id="cv"></div><p class="s" style="padding:0 8px 12px">Tap a season for more</p><div id="cd" aria-live="polite"></div></section>
  <section><div class="head"><h2>Season by season</h2></div><div class="list">${[...A].reverse().map(x=>`<button class="bar two" data-crowd="${x.s}"><span><strong>${x.s}</strong><small>${plural(x.l.length,'match')}, from ${num(x.lo.at)} to ${num(x.hi.at)}</small></span><b>${num(x.avg)}</b><u style="--v:${x.avg/mx*100}%"></u></button>`).join('')}</div></section>
  <section><div class="head" id="ranks"><h2>${crank==='big'?'Top':'Smallest'} attendances</h2></div>${chips([['big','Biggest'],['small','Smallest']],crank,'crank')}${chips([['all','Home and away'],['H','Home'],['A','Away']],cven,'cven')}<div style="height:12px"></div><div class="list">${R.slice(0,cap).map(m=>row(m,num(m.at))).join('')}</div>${R.length>cap?`<button class="more" data-more>Show more (${num(R.length-cap)} left)</button>`:''}</section>`;
  chart();
