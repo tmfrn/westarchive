@@ -628,9 +628,7 @@ body::before{content:none!important}
 #cv{height:260px}
 #cv line{stroke:var(--line);stroke-width:2}#cv .base{stroke:var(--wk);stroke-width:3}
 #cv .sd{fill:var(--wk)!important;stroke:none!important}
-#cv .hi{fill:#fff;stroke:var(--wk);stroke-width:2}
 #cv .av,#cv [aria-pressed=true] .av{fill:var(--wb);stroke:var(--wk);stroke-width:2}
-#cv .on .hi,#cv [aria-pressed=true] .hi{fill:#FFF;stroke:var(--wk)}
 #cv .on .av,#cv [aria-pressed=true] .av{fill:var(--wk)}
 #cv .tg{fill:var(--wk);stroke:none}#cv .on .tt{fill:#fff;font-weight:700}
 .key{gap:20px;padding-top:16px;font-size:14px}.key i{width:16px;height:16px;border-radius:0}.key i.av{background:var(--wb)}
@@ -640,6 +638,7 @@ button.kv b{color:var(--wb);display:flex;align-items:center;justify-content:flex
 button.kv b::after,.go_::after{content:"";flex:none;box-sizing:content-box;width:8px;height:8px;border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg);margin-right:2px}
 #hero .card button.kv b{color:inherit}
 .go_::after{display:inline-block;margin:0 0 2px 10px}
+#cv .vl_{font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}#cv .on .vl_{font-size:15px}
 </style>
 <main><div class="wrap" id="main"></div></main>
 <div class="glass" id="team" role="group" aria-label="Team"><i class="shine"></i><i class="lens"></i><button data-team="m" aria-pressed="true">Men</button><button data-team="w" aria-pressed="false">Women</button></div>
@@ -754,13 +753,13 @@ const crowds=()=>{const S={};mine().forEach(m=>{if(m.h==='H'&&m.at&&!m.k&&(cmode
  return Object.entries(S).map(([s,l])=>{const o=[...l].sort((a,b)=>b.at-a.at);return{s,l,avg:Math.round(sum(l,'at')/l.length),hi:o[0],lo:o.at(-1)}})};
 function chart(){
  const A=crowds(),box=$('cv');if(!box||!A.length)return;if(!A.some(x=>x.s===csel))csel=A.at(-1).s;
- // Each season is one block: as tall as its biggest attendance, filled up to its average.
- const W=box.clientWidth,H=260,L=42,T=16,B=36,top=Math.max(...A.map(x=>x.hi.at)),st=[50,100,200,250,500,1000].find(s=>top/s<=4.5)||1000,mx=Math.ceil(top/st)*st,w=(W-L)/A.length,y=v=>T+(H-T-B)*(1-v/mx),sh=w<24?2:3,bw=Math.round(Math.min(w-sh-4,40)),every=w<15?5:Math.ceil(53/w),sel=A.findIndex(x=>x.s===csel);
+ // One block per season, as tall as its average. One-off big attendances are in the facts below, not on the chart.
+ const W=box.clientWidth,H=260,L=42,T=box.clientWidth/A.length>=40?28:14,B=36,top=Math.max(...A.map(x=>x.avg)),st=[50,100,200,250,500,1000].find(s=>top/s<=4.5)||1000,mx=Math.ceil(top/st)*st,w=(W-L)/A.length,y=v=>T+(H-T-B)*(1-v/mx),sh=w<24?2:3,bw=Math.round(Math.min(w-sh-4,40)),every=w<15?5:Math.ceil(53/w),sel=A.findIndex(x=>x.s===csel);
  const block=(c,x,v)=>`<path class="${c}" d="M${x} ${y(0)}V${y(v)}H${x+bw}V${y(0)}z"/>`;
  const at=(i,e)=>Math.max(L+e-6,Math.min(L+w*(i+.5)-sh/2,W-e));
  let g='';for(let v=st;v<=mx;v+=st)g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`;for(let v=0;v<=mx;v+=st)g+=`<text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`;
  A.forEach((x,i)=>{const cx=L+w*(i+.5)-sh/2,on=i===sel,l=Math.round(cx-bw/2),e=on?25:19,tx=at(i,e),near=Math.abs(at(i,19)-at(sel,25))<50;
-  g+=`<g data-bar="${x.s}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.s}, average ${num(x.avg)}, biggest ${num(x.hi.at)}" class="${on?'on':''}"><rect class="hit" x="${cx-w/2}" y="0" width="${w}" height="${H}"/><path class="sd" d="M${l+sh} ${y(0)}V${y(x.hi.at)+sh}H${l+bw+sh+1}V${y(0)}z"/>${block('hi',l,x.hi.at)}${block('av',l,x.avg)}${on?`<rect class="tg" x="${tx-25}" y="${H-28}" width="50" height="24"/>`:''}${on||!near&&(A.length-1-i)%every===0?`<text class="tt" x="${tx}" y="${H-11}" text-anchor="middle">${x.s.slice(2)}</text>`:''}</g>`});
+  g+=`<g data-bar="${x.s}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${x.s}, average ${num(x.avg)}, biggest ${num(x.hi.at)}" class="${on?'on':''}"><rect class="hit" x="${cx-w/2}" y="0" width="${w}" height="${H}"/><path class="sd" d="M${l+sh} ${y(0)}V${Math.min(y(0),y(x.avg)+sh)}H${l+bw+sh+1}V${y(0)}z"/>${block('av',l,x.avg)}${w>=36?`<text class="vl_" x="${Math.max(L+12,Math.min(l+bw/2,W-14))}" y="${y(x.avg)-8}" text-anchor="middle">${num(x.avg)}</text>`:''}${on?`<rect class="tg" x="${tx-25}" y="${H-28}" width="50" height="24"/>`:''}${on||!near&&(A.length-1-i)%every===0?`<text class="tt" x="${tx}" y="${H-11}" text-anchor="middle">${x.s.slice(2)}</text>`:''}</g>`});
  box.innerHTML=`<svg width="${W}" height="${H}" role="group" aria-label="Average and biggest home attendance by season">${g}<line class="base" x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
  const x=A.find(x=>x.s===csel);
  $('cd').innerHTML=`<h3>${x.s}</h3>`+kv([['Average',num(x.avg)],['Biggest',`${num(x.hi.at)} v ${E(x.hi.o)}`,`data-match="${id(x.hi)}"`],['Smallest',`${num(x.lo.at)} v ${E(x.lo.o)}`,`data-match="${id(x.lo)}"`]])+`<button class="more go_" data-crowd="${x.s}">See all ${x.l.length} attendances</button>`;
@@ -950,7 +949,7 @@ crowds(){
  hero(`Average home ${cmode==='all'?'':'league '}attendance, ${x.s}`,num(x.avg)+'<span class="unit">a match</span>',p?d?`${d>0?'Up':'Down'} ${Math.abs(d)}% on last season`:'Level with last season':'First season on record',p?`${num(p.avg)} was the average in ${p.s}`:'',
  facts([['Best season',best.s],['Average',num(best.avg)],['Record home attendance',`${num(hi.at)} v ${E(hi.o)}`,1]]),[['This season',`data-crowd="${x.s}"`],['Top attendances','data-go="ranks"']]);
  const R=comp().filter(m=>m.at&&(cven==='all'||m.h===cven)).sort((a,b)=>crank==='big'?b.at-a.at:a.at-b.at||(a.d<b.d?-1:1)),mx=Math.max(...A.map(x=>x.avg));
- $('main').innerHTML=`<section><div class="head"><h2>Attendance over time</h2></div>${chips([['league','League only'],['all','League and cup']],cmode,'cmode')}<p class="key"><span><i class="av"></i>Average</span><span><i></i>Biggest</span></p><div id="cv"></div><p class="s" style="padding:0 8px 12px">Tap a season for more</p><div id="cd" aria-live="polite"></div></section>
+ $('main').innerHTML=`<section><div class="head"><h2>Attendance over time</h2></div>${chips([['league','League only'],['all','League and cup']],cmode,'cmode')}<p class="key"><span><i class="av"></i>Average</span></p><div id="cv"></div><p class="s" style="padding:0 8px 12px">Tap a season for more</p><div id="cd" aria-live="polite"></div></section>
  <section><div class="head"><h2>Season by season</h2></div><div class="list">${[...A].reverse().map(x=>`<button class="bar two" data-crowd="${x.s}"><span><strong>${x.s}</strong><small>${plural(x.l.length,'match')}, from ${num(x.lo.at)} to ${num(x.hi.at)}</small></span><b>${num(x.avg)}</b><u style="--v:${x.avg/mx*100}%"></u></button>`).join('')}</div></section>
  <section><div class="head" id="ranks"><h2>${crank==='big'?'Top':'Smallest'} attendances</h2></div>${chips([['big','Biggest'],['small','Smallest']],crank,'crank')}${chips([['all','Home and away'],['H','Home'],['A','Away']],cven,'cven')}<div style="height:12px"></div><div class="list">${R.slice(0,cap).map(m=>row(m,num(m.at))).join('')}</div>${R.length>cap?`<button class="more" data-more>Show more (${num(R.length-cap)} left)</button>`:''}</section>`;
  chart();
