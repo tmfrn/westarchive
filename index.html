@@ -76,7 +76,7 @@ small,.s{display:block;font-size:13px;line-height:16px;color:var(--soft)}.sub{co
 @media(min-width:900px){.first{padding-bottom:32px}#hero{flex-direction:row;align-items:center;gap:64px;padding-top:48px}#hero>*{flex:1}}
 </style>
 <div class="first">
-<div class="wrap"><p class="brand">Pocket <span class="slab">West</span></p><button class="seek" id="seek" data-search><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg><span>Find a West match</span></button><div id="note" role="status" hidden></div><div id="erab" role="status" hidden><span>Including grassroots seasons</span><button class="tiny" data-era>Turn off</button></div></div>
+<div class="wrap"><p class="brand">Pocket <span class="slab">West</span></p><p class="about" id="about">West Didsbury &amp; Chorlton AFC match archive</p><button class="seek" id="seek" data-search><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg><span>Find a West match</span></button><div id="note" role="status" hidden></div><div id="erab" role="status" hidden><span>Including grassroots seasons</span><button class="tiny" data-era>Turn off</button></div></div>
 <div class="wrap" id="hero" aria-live="polite"></div>
 </div>
 <style>
@@ -591,6 +591,29 @@ body:not([data-tab=latest]) #hero{padding-top:4px}
 @media(max-width:340px){.facts small{font-size:11px;letter-spacing:-.06em}.facts strong{font-size:13.5px;letter-spacing:-.05em}.sels select{letter-spacing:-.09em;padding:0 20px 0 8px!important;background-position:right 5px center!important}}
 .ck b{color:#1B7A3D}.ck b.bad{color:#C4231F}
 .mg{display:flex!important;justify-content:space-between;align-items:center;gap:12px}.mg>span{min-width:0}.mg>b{flex:none;width:auto!important;min-width:0;text-align:right;white-space:nowrap}
+/* ===== Audit fixes, 1 Jan 2027 ===== */
+/* the bars carry on past the screen edge, so the page can't show through if the phone nudges them */
+body::before{top:-160px;height:calc(var(--bar-h) + env(safe-area-inset-top) + 160px)}
+@media(max-width:899px){.dock::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:#fff}}
+#tabs,#team{touch-action:manipulation}
+/* the 'checking' message floats above the menu, so nothing moves when it comes and goes */
+#note.quiet{position:fixed;z-index:6;left:16px;right:21px;bottom:calc(84px + env(safe-area-inset-bottom));margin:0;min-height:48px;padding:10px 16px!important;box-sizing:border-box}
+@media(min-width:900px){#note.quiet{left:auto;right:24px;bottom:24px}}
+.card>.sub:empty{display:none}
+.about{margin:0 0 16px;font-size:16px;line-height:24px;text-wrap:balance}.about[hidden]{display:none}
+#main .sw:first-child{margin-top:0;padding-top:0;border-top:0!important}
+#main .list+.btns{margin-top:20px}
+#out .call{margin-top:16px}
+@media(max-width:374px){#out .tiny{padding-inline:10px;font-size:14px}}
+/* a phone on its side: slimmer bars */
+@media(max-height:480px) and (max-width:899px){
+ :root{--bar-h:52px}
+ #team,#pick{top:calc(env(safe-area-inset-top) + 4px)}#team button,#pick button,#pick label{height:33px!important}.brand{font-size:21px}
+ .dock{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}#tabs,#tabs button{height:40px}
+ #tabs button{display:flex;align-items:center;justify-content:center;gap:6px}#tabs svg{margin:0;width:18px;height:18px}
+ .dock #find{width:40px;height:40px;margin:0}body{padding-bottom:60px}
+ #note.quiet{bottom:calc(60px + env(safe-area-inset-bottom))}
+}
 </style>
 <main><div class="wrap" id="main"></div></main>
 <div class="glass" id="team" role="group" aria-label="Team"><i class="shine"></i><i class="lens"></i><button data-team="m" aria-pressed="true">Men</button><button data-team="w" aria-pressed="false">Women</button></div>
@@ -654,7 +677,7 @@ const hero=(k,n,h,t,card,btn,flag)=>{$('hero').innerHTML=`<div class="say"><p>${
 const n2=s=>s.replace('–','<span class="to">–</span>');
 
 
-const chips=(l,on,k)=>`<div class="rail">${l.map(([v,t,s])=>`<button class="chip" data-${k}="${E(v)}" aria-pressed="${v===on}">${t}${s?`<small>${s}</small>`:''}</button>`).join('')}</div>`;
+const chips=(l,on,k)=>`<div class="rail" data-rail="${k}">${l.map(([v,t,s])=>`<button class="chip" data-${k}="${E(v)}" aria-pressed="${v===on}">${t}${s?`<small>${s}</small>`:''}</button>`).join('')}</div>`;
 // ---------- shared pieces ----------
 let era=false,gs='',cmode='league',csel='',crank='big',cven='all',ven='all',stack=[];
 let F={t:'',q:'',s:'',c:'',r:'',v:'',old:false},fcap=20;
@@ -714,6 +737,13 @@ function crowdSheet(s){const x=crowds().find(x=>x.s===s);if(!x)return;sheet(`Hom
 
 const foot=()=>`<div class="foot"><p class="s" id="upd">${updText()}</p>${LIVE?'<button class="tiny" data-csv>Download raw data</button>':`<details><summary>Try the warning messages</summary><div class="btnrow">${[['checking','Loading'],['offline','Offline'],['failed','Spreadsheet down'],['goals','Scorers missing'],['','Clear']].map(([k,t])=>`<button class="tiny" data-demo="${k}">${t}</button>`).join('')}</div></details>`}<details><summary>Credits</summary><p>Thanks to Ben Warner, Colin Hamilton, Danny Iredale, Danny Mohammed, Dave Cooper, Glyn Meacher, Graheme Curry, John Churchman, Matthew Durrant, Paul Caddick, Rob Lee, Rob McKay and Scott White. Also the <a href="https://fchd.info" target="_blank" rel="noopener">Football Club History Database</a>, <a href="https://www.nwcfl.com" target="_blank" rel="noopener">NWCFL</a> and <a href="https://www.nonleaguematters.co.uk" target="_blank" rel="noopener">NonLeagueMatters</a>.</p></details></div>`;
 
+// ---------- keeping your place ----------
+function rails(old={}){document.querySelectorAll('[data-rail]').forEach(r=>{r.scrollLeft=old[r.dataset.rail]||0;const p=r.querySelector('[aria-pressed=true]');if(!p)return;const a=r.getBoundingClientRect(),b=p.getBoundingClientRect(),g=20;if(b.left<a.left+g)r.scrollLeft-=a.left+g-b.left;else if(b.right>a.right-g)r.scrollLeft+=b.right-a.right+g})}
+const keyOf=e=>{if(e.id)return'#'+e.id;const a=[...e.attributes].filter(a=>a.name.startsWith('data-'));return a.length?e.tagName.toLowerCase()+a.map(a=>`[${a.name}="${a.value.replace(/["\\]/g,'\\$&')}"]`).join(''):''};
+function hold(f){const at=Object.fromEntries([...document.querySelectorAll('[data-rail]')].map(r=>[r.dataset.rail,r.scrollLeft])),e=document.activeElement,box=e&&e.closest('#main,#hero,#dlg'),k=box?keyOf(e):'';
+ f();rails(at);if(k&&!e.isConnected)document.querySelector('#'+box.id+' '+k)?.focus({preventScroll:true})}
+const none_=()=>{$('hero').innerHTML='<span></span>';$('main').innerHTML='<section><p class="none">No results to show yet.</p></section>'};
+
 // ---------- your spreadsheet ----------
 // Paste the sheet's share link between the quotes. Share it as Anyone with the link, VIEWER.
 // Never Editor: anyone can see this link in the page's code. Keep the tab names as they are.
@@ -746,14 +776,14 @@ function goalsByMatch(text,t){const{dup,rows}=csv(text),G={},bad=[],dates=[];let
   const mins=(r.Minutes||'?').split(/[,;]/).map(x=>x.trim().replace(/['’]/g,'')).filter(Boolean).map(x=>{const m=x.match(/^(\d{1,3}(?:\s*\+\s*\d{1,2})?|\?)?\s*(pen|p|og)?$/i);if(!m){say(`“${x}” in Minutes not understood`);return null}return(m[1]||'?').replace(/\s/g,'')+(/^p/i.test(m[2]||'')?'p':(m[2]||'').toLowerCase())}).filter(Boolean);
   if(mins.length)(G[k]=G[k]||[]).push([r.Scorer,mins.join(', '),side])});
  Object.assign(PROB[t],{gdup:dup,gbad:bad,gdates:dates});return G}
-function matchRows(text,G,cat,t){const{dup,rows}=csv(text),out=[],seen={},dates=[],noscore=[],used=new Set;
- rows.forEach(r=>{if(!r.Date&&!r.Opposition)return;const d=isoDate(r.Date);if(!d){dates.push(`“${r.Date}”, ${r.Opposition}`);return}
+function matchRows(text,G,cat,t){const{dup,rows}=csv(text),out=[],seen={},dates=[],noscore=[],noopp=[],used=new Set;
+ rows.forEach(r=>{if(!r.Date&&!r.Opposition)return;const d=isoDate(r.Date);if(d&&!r.Opposition){noopp.push(day(d));return}if(!d){dates.push(`“${r.Date}”, ${r.Opposition}`);return}
   seen[d]=(seen[d]||0)+1;const n=r['Match No.']||String(seen[d]),k=d+(n!=='1'?'#'+n:''),h=r['Home/Away'],c=r.Competition,ty=r['Match Type'],ab=ty==='Abandoned';let f=int(r['Goals For']),a=int(r['Goals Against']);
   if((f===null||a===null)&&!ab){noscore.push(`${day(d)}, ${r.Opposition}`);used.add(k);return}
   let v=r.Venue;if(!v&&h==='H'&&d>=GROUND[t])v='Brookburn Road';used.add(k);
   const o={t,d,n_:n,o:r.Opposition,h,c,r:r.Round,f:f??0,a:a??0,at:int(r.Attendance),v,hf:int(r['HT Goals For']),ha:int(r['HT Goals Against']),n:r.Notes,k:ty,x:r['Extra Time']&&!/^n/i.test(r['Extra Time'])||int(r['FT Goals For'])!==null?1:null,pf:int(r['Penalty Score For']),pa:int(r['Penalty Score Against']),s:r.Season,l:cat(c)?1:null,g:G?G[k]:undefined,ns:ab&&f===null?1:null};
   if(o.pf===null||o.pa===null)o.pf=o.pa=null;for(const x in o)if(o[x]===null||o[x]===''||o[x]===undefined)delete o[x];out.push(o)});
- Object.assign(PROB[t],{dup,dates,noscore,orphan:G?Object.keys(G).filter(k=>!used.has(k)):[]});
+ Object.assign(PROB[t],{dup,dates,noscore,noopp,orphan:G?Object.keys(G).filter(k=>!used.has(k)):[]});
  return out.map((m,i)=>[m,i]).sort((a,b)=>a[0].d<b[0].d?-1:a[0].d>b[0].d?1:a[1]-b[1]).map(x=>x[0])}
 // Half-time worked out from the goals when it isn't typed and every minute is known.
 function htFrom(m){const g=goalsOf(m);if(m.k==='Abandoned'||g.filter(x=>!x.s).length!==m.f||g.filter(x=>x.s).length!==m.a||g.some(x=>!x.min))return null;return[g.filter(x=>!x.s&&x.min<=45).length,g.filter(x=>x.s&&x.min<=45).length]}
@@ -770,16 +800,21 @@ const lastDay=()=>ALL.reduce((a,m)=>m.d>a?m.d:a,'');
 
 // Shows what's saved straight away, then checks the sheet. The page only redraws if something changed.
 let pending=null,texts={};
-function apply(D){if($('dlg').open){pending=D;return}[ALL,MGR]=D;const y=scrollY;draw();scrollTo(0,y)}
+function apply(D){if($('dlg').open){pending=D;return}[ALL,MGR]=D;
+ // Stay on whatever section you were reading, even if the ones above it have grown.
+ const y=scrollY,S=()=>[...$('main').children],i=S().findIndex(x=>x.getBoundingClientRect().bottom>90),t=i<0?999:S()[i].getBoundingClientRect().top;hold(()=>draw());
+ scrollTo(0,y);if(t<200&&S()[i])scrollBy(0,S()[i].getBoundingClientRect().top-t)}
 $('dlg').addEventListener('close',()=>{if(pending){const D=pending;pending=null;apply(D)}});
-function status(s){STATE=s;const d=lastDay()?day(lastDay(),{day:'numeric',month:'long'}):'',M={checking:['Checking for new results…'],offline:[`You’re offline. Showing results up to ${d}.`,1],failed:[`Can’t check for new results. Showing results up to ${d}.`,1],goals:['Scorers couldn’t be updated, so the newest may be missing.',1],part:[`Some results couldn’t be updated. Showing what’s saved.`,1],empty:['No results saved on this phone yet.',1]}[s];
- $('note').hidden=!M;$('note').className=s==='checking'?'quiet':'';$('note').innerHTML=M?`<span>${s==='checking'?'<i class="spin"></i>':''}${M[0]}</span>${M[1]?'<button class="tiny" data-retry>Try again</button>':''}`:'';
+function status(s){STATE=s;const d=lastDay()?day(lastDay(),{day:'numeric',month:'long'}):'',M={checking:['Checking for new results…'],offline:[`You’re offline. Showing results up to ${d}.`,1],failed:[`Can’t check for new results. Showing results up to ${d}.`,1],goals:['Scorers couldn’t be updated, so the newest may be missing.',1],part:[`Some results couldn’t be updated. Showing what’s saved.`,1],empty:['No results saved on this phone yet.',1],lost:['We can’t find what that link was for.',2]}[s];
+ $('note').hidden=!M;$('note').className=s==='checking'?'quiet':'';$('note').innerHTML=M?`<span>${s==='checking'?'<i class="spin"></i>':''}${M[0]}</span>${M[1]===2?'<button class="tiny" data-search>Find a match</button>':M[1]?'<button class="tiny" data-retry>Try again</button>':''}`:'';
  const u=$('upd');if(u)u.textContent=updText()}
 const updText=()=>!LIVE?`Preview only. This is a saved copy of your results up to ${day(lastDay(),{day:'numeric',month:'long',year:'numeric'})}.`:WHEN?`Spreadsheet last checked ${new Date(WHEN).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`:'';
 async function getTab(t){const c=new AbortController,x=setTimeout(()=>c.abort(),15000);try{const r=await fetch(tabUrl(t),{signal:c.signal});if(!r.ok)throw Error(r.status);const b=await r.text();if(!goodCsv(t,b))throw Error('not the right tab');return b}finally{clearTimeout(x)}}
 let busy=false;
 async function refresh(){if(!LIVE||busy)return;busy=true;const slow=setTimeout(()=>status('checking'),1200),names=Object.keys(TABS_),got=await Promise.allSettled(names.map(getTab)),bad=[],before=JSON.stringify(texts);
- names.forEach((t,i)=>{if(got[i].status==='fulfilled')texts[t]=got[i].value;else bad.push(t)});
+ const short=[],held=t=>{const w=/^W/.test(t)?'w':'m';return/goals/.test(t)?sum(mine(w).map(m=>({n:(m.g||[]).length})),'n'):/^(Men|Women)$/.test(t)?mine(w).length:0};
+ names.forEach((t,i)=>{if(got[i].status!=='fulfilled')return bad.push(t);const x=got[i].value,n=held(t);
+  if(n>=20&&csv(x).rows.filter(r=>/goals/.test(t)?r.Scorer:r.Date&&r.Opposition).length<n*.8){bad.push(t);short.push(t)}else texts[t]=x});PROB.short=short;
  // A renamed tab makes Google send back the first tab instead, so the same text twice means one is missing.
  for(const[a,b]of[['Men','Women'],['Men goals','Women goals']])if(texts[a]&&texts[a]===texts[b]){delete texts[b];bad.push(b)}
  clearTimeout(slow);busy=false;names.forEach(t=>{if(!bad.includes(t)&&texts[t])save(t,texts[t])});
@@ -789,16 +824,17 @@ async function refresh(){if(!LIVE||busy)return;busy=true;const slow=setTimeout((
  // If Data check was opened before the sheet arrived, show it again with the answer.
  if($('dlg').open&&/^Data check/.test($('dt')?.textContent||''))checkSheet()}
 addEventListener('online',()=>{if(STATE)refresh()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&WHEN&&Date.now()-WHEN>6e5)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(/^(failed|offline|part|goals)$/.test(STATE)||WHEN&&Date.now()-WHEN>6e5))refresh()});
 
 function download(b){const t=[['Men','Men’s results'],['Women','Women’s results'],['Men goals','Men’s goals'],['Women goals','Women’s goals']].filter(x=>texts[x[0]]);if(!t.length)return b.textContent='Not available until the spreadsheet loads';
  const u=URL.createObjectURL(new Blob(['\ufeff'+t.map(([k,n])=>'# '+n+'\n'+texts[k].trim()).join('\n\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='pocketwest-archive.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);b.textContent='Downloaded'}
 
 function checkSheet(){const P=PROB[team],l=mine(),S=[],lab=m=>`${day(m.d)}, ${E(m.o||'no opposition')}`,add=(t,h,i)=>S.push([t,h,i]);
- add('Spreadsheet',!LIVE?'This is the preview, so it isn’t connected. The checks below use the saved copy.':(PROB.bad||[]).length?'Check it’s shared as Anyone with the link, Viewer, and that the tab names haven’t changed.':WHEN?'Connected. The site is reading your spreadsheet.':'Still checking.',LIVE?(PROB.bad||[]).map(t=>`The “${t}” tab couldn’t be read.`):[]);
+ add('Spreadsheet',!LIVE?'This is the preview, so it isn’t connected. The checks below use the saved copy.':(PROB.bad||[]).length?'Check it’s shared as Anyone with the link, Viewer, and that the tab names haven’t changed.':WHEN?'Connected. The site is reading your spreadsheet.':'Still checking.',LIVE?(PROB.bad||[]).map(t=>(PROB.short||[]).includes(t)?`The “${t}” tab has far fewer rows than before, so the site is still showing the last good copy.`:`The “${t}” tab couldn’t be read.`):[]);
  add('Repeated column names','The site keeps the first filled-in value. Delete the extra column.',[...(P.dup||[]).map(x=>'Results: '+E(x)),...(P.gdup||[]).map(x=>'Goals: '+E(x))]);
  add('Dates that can’t be read','These rows are left out.',[...(P.dates||[]).map(x=>'Results: '+E(x)),...(P.gdates||[]).map(x=>'Goals: “'+E(x)+'”')]);
  add('Matches with no score','Left out until a score is typed.',(P.noscore||[]).map(E));
+ add('Matches with no opponent','Left out until an opponent is typed.',P.noopp||[]);
  add('Goal rows the site can’t read','Missing from the site until fixed.',(P.gbad||[]).map(E));
  add('Goals with no match on that date','Usually a typo in the date.',(P.orphan||[]).map(k=>day(k.split('#')[0])+(k.includes('#')?' ('+k.split('#')[1]+')':'')));
  add('Goals that don’t match the score','A side with some goals listed, but not the right number.',l.filter(m=>m.k!=='Abandoned').flatMap(m=>[0,1].map(s=>{const n=goalsOf(m).filter(g=>g.s===s).length,x=s?m.a:m.f;return n&&n!==x?`${lab(m)}: ${s?'opponents':'West'} scored ${x}, ${n} listed`:''}).filter(Boolean)));
@@ -818,38 +854,63 @@ function checkSheet(){const P=PROB[team],l=mine(),S=[],lab=m=>`${day(m.d)}, ${E(
  sheet(`Data check, ${team==='m'?'men':'women'}`,`<p class="sub">${plural(l.length,'match')}, ${num(l.reduce((a,m)=>a+goalsOf(m).length,0))} goals listed.</p>`+S.map(([t,h,i])=>`<details class="ck"${t==='Spreadsheet'?' open':''}><summary><span>${t}</span><b class="${i.length&&!/^Newest|^No half/.test(t)?'bad':''}">${t==='Spreadsheet'?i.length||(LIVE&&!WHEN?'…':'OK'):i.length||'None'}</b></summary>${h?`<p class="s">${h}</p>`:''}${i.length?`<ul>${i.slice(0,40).map(x=>`<li>${x}</li>`).join('')}${i.length>40?`<li>and ${i.length-40} more</li>`:''}</ul>`:''}</details>`).join(''))}
 
 // Links people have already shared (#vs=, #player=, #match=, #season=, #check=1) still work.
-function route(){const h=location.hash.slice(1);if(V[h]){if(h!==view){view=h;cap=20;return true}return false}const p=Object.fromEntries(new URLSearchParams(h));if(!h.includes('='))return false;
- team=p.team==='women'?'w':'m';if(p.grassroots==='1')era=true;const run=f=>setTimeout(()=>open_(f));
- if(p.season&&seasons().includes(p.season)){season=p.season;view='seasons'}
- if(p.check)run(checkSheet);else if(p.vs&&mine().some(m=>m.o===p.vs))run(()=>h2h(p.vs,team));else if(p.player&&tally(mine())[p.player])run(()=>player(p.player,team));
- else if(p.match){const[d,n]=p.match.split('#'),m=mine().filter(m=>m.d===isoDate(d))[(n||1)-1];if(m)run(()=>match(m))}
- else if(p.q||p.comp||p.result||p.venue){F={t:team,q:p.q||'',s:p.season||'',c:p.comp||'',r:{wins:'W',draws:'D',losses:'L'}[p.result]||'',v:{'home-games':'H','away-games':'A'}[p.venue]||'',old:false};run(search)}
- return true}
+// Each screen and pop-up is a step in the phone's history, so Back closes a pop-up first.
+let MISS='';
+const snap=o=>({view,team,season,gs,cap,y:scrollY,pop:0,...o}),deep=()=>{try{return history.state?.pop||0}catch(e){return 0}};
+const put=(o,u)=>{try{history.replaceState(snap(o),'',u)}catch(e){}},push=(o,u)=>{try{history.pushState(snap(o),'',u)}catch(e){}};
+const adr=o=>'#'+new URLSearchParams(o).toString().replace(/%2F/g,'/'),who_=t=>t==='w'?{team:'women'}:{};
+const adrMatch=m=>{const n=mine(m.t).filter(x=>x.d===m.d).indexOf(m)+1;return adr({match:m.d.split('-').reverse().join('/')+(n>1?'#'+n:''),...who_(m.t)})};
+function nav(f){put({pop:deep()});f();push({y:0},'#'+view);draw(1)}
+function shut(){const p=deep();stack=[];$('dlg').close();if(p)try{history.go(-p)}catch(e){}}
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();shut()});
+$('dlg').addEventListener('close',()=>{if(stack.length)shut()});
+// What an address points to: a screen, a pop-up, or nothing we have.
+function link(h){if(!h.includes('='))return null;const p=Object.fromEntries(new URLSearchParams(h)),t=p.team==='women'?'w':'m',M=mine(t),k={t,era:p.grassroots==='1'};
+ if(p.check)return{...k,f:checkSheet};if(p.vs)return M.some(m=>m.o===p.vs)?{...k,f:()=>h2h(p.vs,t)}:{...k,miss:1};if(p.player)return tally(M)[p.player]?{...k,f:()=>player(p.player,t)}:{...k,miss:1};
+ if(p.match){const[d,n]=p.match.split('#'),m=M.filter(m=>m.d===isoDate(d))[(n||1)-1];return m?{...k,f:()=>match(m)}:{...k,miss:1}}
+ if(p.q||p.comp||p.result||p.venue)return{...k,F:{t,q:p.q||'',s:p.season||'',c:p.comp||'',r:{wins:'W',draws:'D',losses:'L'}[p.result]||'',v:{'home-games':'H','away-games':'A'}[p.venue]||'',old:false},f:search};
+ if(p.season)return M.some(m=>m.s===p.season)?{...k,season:p.season}:{...k,miss:1};return k}
+// Opens whatever the address says. inside: it's already a step in the history, so don't add another.
+function visit(h,inside){if(V[h]){view=h;cap=20;draw(1);put({});return}
+ const k=link(h);if(!k){draw(1);put({});return}
+ team=k.t;if(k.era)era=true;if(k.season){view='seasons';season=k.season}if(k.F)F=k.F;draw(1);MISS=k.miss?h:'';
+ if(k.miss){put({});if(!LIVE)status('lost');return}
+ if(k.f){if(inside){stack=[{f:k.f}];k.f()}else{put({},'#'+view);open_(k.f,'#'+h)}}else put({})}
+// A link to something newer than the built-in copy waits for the spreadsheet, then tries again.
+function again(){if(!MISS)return;const h=MISS;if(location.hash.slice(1)!==h||$('dlg').open){MISS='';return}if(!WHEN)return;MISS='';const k=link(h);k&&!k.miss?visit(h):status('lost')}
+addEventListener('popstate',e=>{const s=e.state;if(!s||!s.view)return;const p=s.pop||0;
+ if(s.view!==view||s.team!==team||s.season!==season||s.gs!==gs){if($('dlg').open&&!p){stack=[];$('dlg').close()}({view,team,season,gs}=s);cap=s.cap||20;draw();scrollTo(0,s.y||0)}
+ if(!p){if($('dlg').open){stack=[];$('dlg').close()}return}
+ if($('dlg').open&&p<=stack.length){stack.length=p;const x=stack.at(-1);x.f();$('dlg').scrollTop=x.y||0;return}
+ const k=link(location.hash.slice(1));if(k&&k.f){if(k.F)F=k.F;stack=[{f:k.f}];k.f()}});
 
 // ---------- screens ----------
 const V={
 latest(){
- const L=[...mine()].reverse(),m=L[0];if(!m){$('hero').innerHTML='';$('main').innerHTML='<section><p class="none">No results to show yet.</p></section>';return}const C=comp(),c=[...C].reverse();document.body.dataset.r=shown(m);
+ const L=[...mine()].reverse(),m=L[0];if(!m){none_();return}const C=comp(),c=[...C].reverse();document.body.dataset.r=shown(m);
  hero(day(m.d,{weekday:'long',day:'numeric',month:'long'}),badge(m),fixture(m),(pens(m)?pens(m)+'. ':'')+E(compOf(m)),line(m,1)+matchFacts(m),[['Match details',`data-match="${id(m)}"`],['Head to head',`data-opp="${E(m.o)}"`]]);
  const r=res(C.at(-1)),k={W:'won',D:'drawn',L:'lost'}[r],n=current(C,RUNS[k][1]),un=r==='L'?'winless':'unbeaten',u=current(C,RUNS[un][1]),best=longest(C,RUNS[k][1]);
  const say=(n===1?{W:'Won',D:'Drew',L:'Lost'}[r]+' the last match':`${n} ${{W:'wins',D:'draws',L:'losses'}[r]} in a row`)+(u>n?`, ${un==='unbeaten'?'unbeaten in':'no win in'} ${u}`:''),rec=n>=best.length&&n>1?'Our longest run on record':`Longest run of ${{W:'wins',D:'draws',L:'losses'}[r]}: ${best.length}, ${span(best[0].d,best.at(-1).d)}`;
  const t=new Date,q='-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),otd=L.filter(x=>x.d.endsWith(q));
  $('main').innerHTML=`<section><div class="head"><h2>Last five</h2></div><div class="form">${c.slice(0,5).reverse().map(x=>`<button data-match="${id(x)}" aria-label="${fixture(x)} ${score(x)}">${sym(x,'margin:0 auto 8px')}<b>${score(x)}</b></button>`).join('')}</div><button class="run" data-run="${k}"><strong>${say}</strong><small>${rec}</small></button></section>`+
  (otd.length?`<section><div class="head"><h2>On this day</h2></div>${list(otd,50)}</section>`:'')+
- `<section><div class="head"><h2>Recent matches</h2><button class="tiny" data-random>Random</button></div>${list(L.slice(1))}</section>`+foot();
+ `<section><div class="head"><h2>Recent matches</h2></div><div class="list">${L.slice(1,11).map(m=>row(m)).join('')}</div><div class="btns"><button class="btn" data-all>See all matches</button><button class="btn" data-random>Random match</button></div></section>`+foot();
 },
 seasons(){
- const S=seasons();if(!S.includes(season))season=S[0];
- const A=mine().filter(m=>m.s===season),C=A.filter(m=>!m.k),c=rec3(C),lg=C.filter(m=>m.l),lc=rec3(lg),names=[...new Set(lg.map(m=>m.c))];
+ const S=seasons();if(!S.length)return none_();if(season!=='all'&&!S.includes(season))season=S[0];
+ const all=season==='all',A=mine().filter(m=>all?era||team==='w'||m.s>=CUT:m.s===season),C=A.filter(m=>!m.k),c=rec3(C),lg=C.filter(m=>m.l),lc=rec3(lg),names=[...new Set(lg.map(m=>m.c))];
  const T=Object.entries(tally(C)).sort((a,b)=>b[1].length-a[1].length),top=T.filter(x=>x[1].length===T[0][1].length);
  const mg=[...new Set(C.map(bossOf).filter(Boolean))],hc=lg.filter(m=>m.h==='H'&&m.at),w=bigW(C)[0],l=bigL(C)[0];
- hero(season<CUT&&team==='m'?'Grassroots season':'Season',`<span class="yr">${season}</span>`,E(names.join(' and ')||'League not added'),mg.length?'Managed by '+E(mg.join(', then ')):'Manager not added',
+ if(all){const P=C.filter(m=>m.pf!=null),pw=P.filter(m=>m.pf>m.pa).length;
+  hero('All seasons',num(C.length)+'<span class="unit">matches</span>','League and cup matches',`Since ${since()}`,wdl(c)+kv([['Win rate',pct(c.W,C.length)],['Goals',goalsLine(C)],P.length?['Penalty shootouts',`Won ${pw}, lost ${P.length-pw}`,'data-pens']:null]),[['See matches','data-go="matches"'],['Search all','data-search']])}
+ else hero(season<CUT&&team==='m'?'Grassroots season':'Season',`<span class="yr">${season}</span>`,E(names.join(' and ')||'League not added'),mg.length?'Managed by '+E(mg.join(', then ')):team==='m'&&season>=CUT?'Manager not added':'',
  wdl(c,C.length)+kv([season>=CUT&&lg.length?['League points',lc.W*3+lc.D]:null,['Win rate',pct(c.W,C.length)],['Goals',goalsLine(C)],
   ['Top scorer',T.length?(top.length>2?top.length+' players':E(top.map(x=>x[0]).join(' and ')))+', '+top[0][1].length:'Not added',top.length===1?`data-player="${E(top[0][0])}"`:''],
   ['Average home league attendance',hc.length?num(Math.round(sum(hc,'at')/hc.length)):'Not added',hc.length?`data-crowd="${season}"`:''],
   w?['Biggest win',mini(w),`data-match="${id(w)}"`]:null,l?['Heaviest loss',mini(l),`data-match="${id(l)}"`]:null]),[['See matches','data-go="matches"'],['Search all','data-search']]);
+ if(kind==='friendly'&&!A.some(m=>m.k))kind='all';
  const show=A.filter(m=>(kind==='all'||(kind==='friendly'?!!m.k:!m.k&&(kind==='league')===!!m.l))&&(ven==='all'||m.h===ven)).reverse();
- $('main').innerHTML=`<section><div class="head" id="matches"><h2>Matches</h2><small>${plural(show.length,'match')}</small></div>${chips([['all','All'],['league','League'],['cups','Cups'],...(A.some(m=>m.k)?[['friendly','Friendlies']]:[])],kind,'kind')}${chips([['all','Home and away'],['H','Home'],['A','Away']],ven,'ven')}<div style="height:12px"></div>${list(show,cap,'data-more',0,1)}</section>`;
+ $('main').innerHTML=(all&&team==='m'?`<section>${grassSwitch()}</section>`:'')+`<section><div class="head" id="matches"><h2>Matches</h2><small>${plural(show.length,'match')}</small></div>${chips([['all','All'],['league','League'],['cups','Cups'],...(A.some(m=>m.k)?[['friendly','Friendlies']]:[])],kind,'kind')}${chips([['all','Home and away'],['H','Home'],['A','Away']],ven,'ven')}<div style="height:12px"></div>${list(show,cap,'data-more',0,!all)}</section>`;
 },
 crowds(){
  const A=crowds();if(!A.length){hero('Attendance','–','No attendances added','','',[['Search all','data-search']]);$('main').innerHTML='';return}
@@ -863,22 +924,22 @@ crowds(){
  chart();
 },
 records(){
- const C=comp(),c=rec3(C),R={wins:['Biggest wins',bigW(C)],losses:['Heaviest losses',bigL(C)],goals:['Most goals',[...C].sort(by(m=>m.f+m.a))],scored:['Most scored',[...C].sort(by(m=>m.f))],conceded:['Most conceded',[...C].sort(by(m=>m.a))]};if(!R[rec])rec='wins';
- const m=R.wins[1][0],P=C.filter(m=>m.pf!=null),pw=P.filter(m=>m.pf>m.pa).length;
- hero('Biggest win',n2(score(m)),fixture(m),`${day(m.d)}. ${E(m.c||'Competition not added')}`,line(m,1)+matchFacts(m),[['Match details',`data-match="${id(m)}"`],['Random match','data-random']]);
+ const C=comp();if(!C.length)return none_();const R={wins:['Biggest wins',bigW(C)],losses:['Heaviest losses',bigL(C)],goals:['Most goals',[...C].sort(by(m=>m.f+m.a))],scored:['Most scored',[...C].sort(by(m=>m.f))],conceded:['Most conceded',[...C].sort(by(m=>m.a))]};if(!R[rec])rec='wins';
+ const m=R.wins[1][0];
+ hero('Biggest win',n2(score(m)),fixture(m),`${day(m.d)}. ${E(m.c||'Competition not added')}`,line(m,1)+matchFacts(m),[['Match details',`data-match="${id(m)}"`],['Head to head',`data-opp="${E(m.o)}"`]]);
  const B=MGR.filter(x=>x[0]===team).map(x=>{const g=C.filter(m=>!isOld(m)&&m.d>=x[2]&&(!x[3]||m.d<=x[3])),c=rec3(g);return[x,g,c]}).reverse();
- $('main').innerHTML=`<section><div class="head"><h2>All matches</h2></div>${wdl(c,C.length)}<div style="padding:0 8px">${kv([['Win rate',pct(c.W,C.length)],['Goals',goalsLine(C)],P.length?['Penalty shootouts',`Won ${pw}, lost ${P.length-pw}`,'data-pens']:null])}</div><p class="s note">League and cup matches since ${since()}</p>${team==='m'?`<button class="sw" role="switch" aria-checked="${era}" data-era><span><strong>Include grassroots seasons</strong><small>Matches from before West joined the National League System in 2012/13. There are results dating back to ${ALL.filter(m=>m.t==='m').map(m=>m.s).sort()[0]} but hundreds of matches are missing, so stats such as runs will be wrong.</small></span><i></i></button>`:''}</section>
- <section><div class="head"><h2>Longest runs</h2></div><div class="runs">${Object.entries(RUNS).map(([k,[t,f]])=>{const b=longest(C,f);return b.length?`<button data-run="${k}"><small>${t}</small><span class="n3">${b.length}</span><small>${my(b[0].d)} to ${my(b.at(-1).d)}</small></button>`:''}).join('')}</div></section>
- <section><div class="head"><h2>Match records</h2></div>${chips(Object.entries(R).map(([k,v])=>[k,v[0]]),rec,'rec')}<div style="height:12px"></div>${list(R[rec][1])}</section>`+
+ $('main').innerHTML=`<section><div class="head"><h2>Longest runs</h2></div><div class="runs">${Object.entries(RUNS).map(([k,[t,f]])=>{const b=longest(C,f);return b.length?`<button data-run="${k}"><small>${t}</small><span class="n3">${b.length}</span><small>${my(b[0].d)} to ${my(b.at(-1).d)}</small></button>`:''}).join('')}</div><p class="s note">League and cup matches since ${since()}</p></section>
+ <section><div class="head"><h2>Match records</h2></div>${chips(Object.entries(R).map(([k,v])=>[k,v[0]]),rec,'rec')}<p class="s note">League and cup matches since ${since()}</p>${list(R[rec][1])}</section>`+
  (B.length?`<section><div class="head"><h2>Managers</h2></div><div class="list">${B.map(([x,g,c])=>`<div class="mg"><span><strong>${E(x[1])}</strong><small>${x[4]==='?'||team==='m'&&x[2]<CUT.slice(0,4)+'-07-01'?x[3]?'Until '+day(x[3]):'Dates not added':`${x[4]||day(x[2])} to ${x[3]?day(x[3]):'now'}`}<br>${g.length} played: ${c.W} won, ${c.D} drawn, ${c.L} lost</small></span><b>${pct(c.W,g.length)}<small>won</small></b></div>`).join('')}</div><p class="s note">League and cup matches since ${team==='m'?'West joined the National League System in '+CUT:since()}</p></section>`:'');
 },
 scorers(){
  const S=[...new Set(comp().filter(m=>goalsOf(m).some(real)).map(m=>m.s))];if(gs&&!S.includes(gs))gs='';
- const T=tally(comp().filter(m=>!gs||m.s===gs)),L=Object.entries(T).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));if(!L.length)return;
+ const T=tally(comp().filter(m=>!gs||m.s===gs)),L=Object.entries(T).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));if(!L.length)return none_();
  const[n,g]=L[0],tie=L.filter(x=>x[1].length===g.length),per={};g.forEach(m=>per[m.s]=(per[m.s]||0)+1);const b=Object.entries(per).sort((a,b)=>b[1]-a[1])[0],pk=g.length?[...new Set(g)].flatMap(m=>goalsOf(m).filter(x=>real(x)&&x.n===n&&x.k==='p')).length:0;
  hero(gs?`Top scorer, ${gs}`:'Top scorer',g.length+'<span class="unit">goals</span>',E(tie.length>3?`${tie.length} players level`:tie.map(x=>x[0]).join(tie.length>2?', ':' and ')),gs?'League and cup goals that season':`${day(g[0].d,{month:'long',year:'numeric'})} to ${day(g.at(-1).d,{month:'long',year:'numeric'})}`,(gs?'':seasonBars(per))+(tie.length>1?'':facts(gs?[['Scored in',plural(new Set(g).size,'match'),1],['Penalties',pk],['Goals a match',(g.length/new Set(g).size).toFixed(1)]]:[['Best season',b[0]],['Goals',b[1]],['Scored in',plural(new Set(g).size,'match'),1]])),[['Player page',`data-player="${E(n)}"`],['All scorers','data-go="all"']]);
  $('main').innerHTML=`<section><div class="head" id="all"><h2>${gs?'Scorers in '+gs:'All scorers'}</h2></div><div class="list">${L.slice(0,cap).map(([k,v])=>`<button class="bar" data-player="${E(k)}"><span class="s">${1+L.findIndex(x=>x[1].length===v.length)}</span><strong>${E(k)}</strong><b>${v.length}</b><u style="--v:${v.length/g.length*100}%"></u></button>`).join('')}</div>${L.length>cap?`<button class="more" data-more>Show more (${L.length-cap} left)</button>`:''}<p class="s note">League and cup goals since ${team==='m'?since():'2022/23'}</p></section>`;
 }};
+const grassSwitch=()=>`<button class="sw" role="switch" aria-checked="${era}" data-era><span><strong>Include grassroots seasons</strong><small>Matches from before West joined the National League System in 2012/13. There are results dating back to ${ALL.filter(m=>m.t==='m').map(m=>m.s).sort()[0]} but hundreds of matches are missing, so stats such as runs will be wrong.</small></span><i></i></button>`;
 const seasonBars=per=>{const mx=Math.max(...Object.values(per));return`<div class="sb">${Object.entries(per).map(([s,n])=>`<div class="s"><span>${s}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join('')}</div>`};
 const eraBar=()=>{const on=era&&team==='m'&&view!=='seasons';$('erab').hidden=!on};
 const TABS=['latest','seasons','crowds','records','scorers'];
@@ -886,16 +947,16 @@ function draw(top){document.querySelectorAll('[data-view]').forEach(b=>b.dataset
  document.querySelectorAll('[data-team]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.team===team));document.body.dataset.r='';$('tabs').style.setProperty('--i',TABS.indexOf(view));$('team').style.setProperty('--i',team==='w'?1:0);
  V[view]();picker();eraBar();if(top)scrollTo(0,0)}
 // Season picker: a floating pill on Seasons and Scorers.
-function picker(){const on=view==='seasons'||view==='scorers';$('pick').hidden=!on;document.body.classList.toggle('picking',on);$('seek').hidden=view!=='latest';if(!on)return;
- const l=view==='seasons'?seasons():['',...[...new Set(comp().filter(m=>goalsOf(m).some(real)).map(m=>m.s))].reverse()],v=view==='seasons'?season:gs,i=l.indexOf(v);
- $('psel').innerHTML=l.map(s=>`<option value="${s}" ${s===v?'selected':''}>${s||'All seasons'}</option>`).join('');$('plab').textContent=v||'All seasons';
+function picker(){const on=view==='seasons'||view==='scorers';$('pick').hidden=!on;document.body.classList.toggle('picking',on);$('seek').hidden=$('about').hidden=view!=='latest';if(!on)return;
+ const nm=s=>!s||s==='all'?'All seasons':s,l=view==='seasons'?['all',...seasons()]:['',...[...new Set(comp().filter(m=>goalsOf(m).some(real)).map(m=>m.s))].reverse()],v=view==='seasons'?season:gs,i=l.indexOf(v);
+ $('psel').innerHTML=l.map(s=>`<option value="${s}" ${s===v?'selected':''}>${nm(s)}</option>`).join('');$('plab').textContent=nm(v);
  const[a,b]=[$('pold'),$('pnew')];a.disabled=i>=l.length-1;b.disabled=i<=0;a.dataset.step=l[i+1]??'';b.dataset.step=l[i-1]??''}
 const setSeason=s=>{if(view==='seasons')season=s;else gs=s;cap=20;draw(1)};
 
 // ---------- sheets ----------
 function sheet(t,h){const d=$('dlg');d.innerHTML=`<div class="head top">${stack.length>1?'<button class="x back" data-back aria-label="Back"></button>':''}<h2 id="dt">${t}</h2><button class="x" data-close aria-label="Close"></button></div>${h}`;if(!d.open)d.showModal();d.scrollTop=0;$('dt').tabIndex=-1;$('dt').focus({preventScroll:true})}
-const open_=f=>{if(!$('dlg').open)stack=[];if(stack.length)stack.at(-1).y=$('dlg').scrollTop;stack.push({f});f()};
-const back=()=>{stack.pop();const s=stack.at(-1);s.f();$('dlg').scrollTop=s.y||0};
+const open_=(f,u)=>{const on=$('dlg').open,p=on?deep():0;if(!on)stack=[];if(stack.length)stack.at(-1).y=$('dlg').scrollTop;put({pop:p});push({pop:p+1},u);stack.push({f});f()};
+const back=()=>{if(deep()>1&&stack.length>1)return history.back();stack.pop();const s=stack.at(-1);s.f();$('dlg').scrollTop=s.y||0};
 function tags(m){const C=comp(m.t);if(m.k||!C.includes(m))return[];const o=[],t=(l,v,best,name)=>{const a=l.map(v),b=Math[best](...a);if(l.includes(m)&&v(m)===b){const n=a.filter(x=>x===b).length;o.push(n>1?'Joint '+name[0].toLowerCase()+name.slice(1):name);return 1}};
  if(m.o==='Maine Road'&&res(m)==='W')o.push('M21 is ours');
  t(C.filter(m=>mar(m)>0),mar,'max','Biggest win');t(C.filter(m=>mar(m)<0),m=>-mar(m),'max','Heaviest loss');t(C,m=>m.f,'max','Most goals scored');t(C,m=>m.a,'max','Most goals conceded');
@@ -904,49 +965,70 @@ const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const miles=(n,l)=>[1,10,25,50,100,200].filter(k=>l.length>=k).map(k=>[k,l[k-1]]);
 function match(m){const ms=m.k?[]:Object.entries(tally(comp(m.t))).flatMap(([n,l])=>l.includes(m)?miles(n,l).filter(x=>x[1]===m).map(x=>`${n}’s ${x[0]===1?'first':ord(x[0])} goal`):[]),t=[...(isOld(m)?['Grassroots']:[]),...tags(m),...ms],b=bossOf(m);
  sheet(fixture(m),`<p class="num">${badge(m)}</p><p style="margin-bottom:16px">${day(m.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/,/g,'')}<br>${pens(m)||m.x?(pens(m)?pens(m)+(m.x?' after extra time':''):'After extra time')+'<br>':''}${E(compOf(m))}${m.r?', '+E(m.r):''}</p>${t.length?`<div class="tags">${t.map(x=>`<span>${E(x)}</span>`).join('')}</div>`:''}${line(m)}${matchFacts(m)}${kv([b?['Manager',E(b)]:null,['Team',m.t==='w'?'Women':'Men'],['Season',m.s,`data-season="${m.s}" data-t="${m.t}"`]])}${m.n?`<p class="s note">${E(m.n)}</p>`:''}<button class="more" data-opp="${E(m.o)}" data-t="${m.t}">Record against ${E(m.o)}</button>`)}
-function h2h(o,t){const A=mine(t).filter(m=>m.o===o),N=A.filter(m=>t==='w'||era||m.s>=CUT),C=N.filter(m=>!m.k),G=A.filter(m=>!N.includes(m)),c=rec3(C),w=bigW(C)[0],l=bigL(C)[0],n=C.length,u=current(C,r=>r!=='L');
- const say=n<3?'':!c.W?`Never beaten them (${n} matches)`:!c.L?`Never lost to them (${n} matches)`:u>2?`Unbeaten in the last ${u}`:'';
- sheet((t==='w'?'Women':'Men')+' v '+E(o),wdl(c,n)+(say?`<p class="call">${say}</p>`:'')+kv([['Win rate',pct(c.W,n)],['Goals',goalsLine(C)],w?['Biggest win',`${score(w)}, ${day(w.d)}`,`data-match="${id(w)}"`]:null,l?['Heaviest loss',`${score(l)}, ${day(l.d)}`,`data-match="${id(l)}"`]:null])+(N.length?`<h3 class="h3">${plural(N.length,'meeting')}</h3>${list([...N].reverse(),200)}`:'')+(G.length?`<h3 class="h3">Grassroots matches</h3><p class="s" style="margin-bottom:8px">Not counted above</p>${list([...G].reverse(),200,'',0,1)}`:'')+(t==='m'&&era&&A.some(isOld)?'<p class="s note">These figures include grassroots matches, because you’ve switched them on in Records.</p>':''))}
+function h2h(o,t){const A=mine(t).filter(m=>m.o===o),N=A.filter(m=>t==='w'||era||m.s>=CUT),C=N.filter(m=>!m.k),G=A.filter(m=>!N.includes(m)),only=!C.length&&G.some(m=>!m.k),X=only?G.filter(m=>!m.k):C,c=rec3(X),w=bigW(X)[0],l=bigL(X)[0],n=X.length,u=current(X,r=>r!=='L');
+ const say=n<3||only?'':!c.W?`Never beaten them (${n} matches)`:!c.L?`Never lost to them (${n} matches)`:u>2?`Unbeaten in the last ${u}`:'';
+ sheet((t==='w'?'Women':'Men')+' v '+E(o),(only?'<div class="tags"><span>Grassroots</span></div>':'')+(!n?'':wdl(c,n)+(say?`<p class="call">${say}</p>`:'')+kv([['Win rate',pct(c.W,n)],['Goals',goalsLine(X)],w?['Biggest win',`${score(w)}, ${day(w.d)}`,`data-match="${id(w)}"`]:null,l?['Heaviest loss',`${score(l)}, ${day(l.d)}`,`data-match="${id(l)}"`]:null]))+(N.length?`<h3 class="h3">${plural(N.length,'meeting')}</h3>${list([...N].reverse(),200)}`:'')+(G.length?`${only?`<h3 class="h3">${plural(G.length,'meeting')}</h3>`:'<h3 class="h3">Grassroots matches</h3><p class="s" style="margin-bottom:8px">Not counted above</p>'}${list([...G].reverse(),200,'',0,1)}`:'')+(t==='m'&&era&&A.some(isOld)?'<p class="s note">These figures include grassroots matches, because you’ve switched them on in Seasons.</p>':''))}
 function player(n,t){const every=tally(mine(t).filter(m=>!m.k))[n]||[],l=tally(comp(t))[n]||every,ol=l.filter(isOld).length,xt=every.length-l.length,per={},cm={};l.forEach(m=>{per[m.s]=(per[m.s]||0)+1;cm[m.c||'Not added']=(cm[m.c||'Not added']||0)+1});const by={};l.forEach(m=>by[id(m)]=(by[id(m)]||0)+1);
  sheet(E(n),`<p class="num">${l.length}</p><p style="margin-bottom:20px">${ol===l.length&&ol?'grassroots goals for West':'league and cup goals for West'}${ol&&ol<l.length?`, including ${ol} in grassroots seasons`:''}${xt?`<br><span class="sub">Plus ${plural(xt,'grassroots goal')}</span>`:''}</p>${seasonBars(per)}<h3 class="h3">Milestones</h3>${kv(miles(n,l).map(([k,m])=>[k===1?'First goal':ord(k)+' goal',`${E(m.o)}, ${day(m.d)}`,`data-match="${id(m)}"`]))}<h3 class="h3">By competition</h3>${kv(Object.entries(cm).sort((a,b)=>b[1]-a[1]).map(([c,n])=>[E(c),n]))}<h3 class="h3">Matches scored in</h3><div class="list">${Object.entries(by).reverse().map(([i,n])=>row(ALL[i],n>1?'×'+n:'1')).join('')}</div>`)}
 function runSheet(k){const[t,f]=RUNS[k],b=longest(comp(),f);sheet(t,`<p class="num">${b.length}</p><p style="margin-bottom:16px">${day(b[0].d)} to ${day(b.at(-1).d)}</p>${list(b,200)}`)}
 function penSheet(){const P=comp().filter(m=>m.pf!=null).reverse(),w=P.filter(m=>m.pf>m.pa).length;sheet('Penalty shootouts',`<p class="num" style="font-size:48px;margin-bottom:16px">Won ${w}, lost ${P.length-w}</p>${list(P,200)}`)}
-// Every word has to match something, so "burnley 2024" and "maine road 3-1" both work.
-const words=q=>q.replace(/(\d+)\s*[–—-]\s*(\d+)/g,'$1-$2').split(/\s+/).filter(Boolean);
-const hit=(m,w)=>{const t=[m.o,m.k||m.c,m.s,m.r,m.n,m.v,day(m.d),day(m.d,{weekday:'long',month:'long'}),...(m.g||[]).map(g=>g[0])].join(' ').toLowerCase();return w.every(x=>/^\d+-\d+$/.test(x)?x===m.f+'-'+m.a||x===m.a+'-'+m.f:/^\d{1,2}$/.test(x)?+x===+m.d.slice(8)||m.o.split(' ').includes(x):t.includes(x))};
+// Every word has to match something. Dates can be typed any normal way, and punctuation doesn't matter.
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’‘`´]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9/]+/g,' ').trim();
+const WORDS=new WeakMap,text=m=>{let x=WORDS.get(m);if(!x)WORDS.set(m,x=' west '+norm([m.o,m.k,m.c,m.s,m.r,m.n,m.v,m.pf!=null?'penalties':'',...(m.g||[]).map(g=>g[0])].join(' | '))+' ');return x};
+const MON=['january','february','march','april','may','june','july','august','september','october','november','december'],WK=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'],pre=(l,w)=>w.length>2?l.findIndex(x=>x.startsWith(w)):-1;
+const yr=(m,y)=>{const Y=m.d.slice(0,4);return Y===y||y.length<4&&(Y.startsWith(y)||y.length===2&&Y.endsWith(y))};
+function ask(q){const T=[],is=(m,d,o)=>+m.d.slice(8)===+d&&+m.d.slice(5,7)===+o;
+ q=q.toLowerCase().replace(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/g,(_,y,o,d)=>{T.push(m=>is(m,d,o)&&yr(m,y));return' '})
+  .replace(/\b(\d{1,2})([-/.])(\d{1,2})\2(\d{2,4})\b/g,(_,d,x,o,y)=>{T.push(m=>is(m,d,o)&&yr(m,y));return' '})
+  .replace(/\b(\d{4})\s*[–—-]\s*(\d{2})\b/g,'$1/$2')
+  .replace(/\b(\d{1,2})\/(\d{1,2})\b(?!\/)/g,(a,d,o)=>{T.push(m=>is(m,d,o)||text(m).includes(a));return' '})
+  .replace(/\b(\d{1,2})\s*[–—:-]\s*(\d{1,2})\b/g,(_,f,a)=>{T.push(m=>m.f===+f&&m.a===+a||m.f===+a&&m.a===+f);return' '});
+ const W=norm(q).split(' ').filter(w=>w&&!/^(v|vs|versus|\/+)$/.test(w)),mon=W.some(w=>pre(MON,w)>=0),num=W.some(w=>/^\d/.test(w)),whole=(m,w)=>text(m).includes(' '+w+' ');
+ W.forEach(w=>{let n;const a=pre(MON,w),b=pre(WK,w);
+  if(n=w.match(/^(\d{1,2})(st|nd|rd|th)?$/))T.push(m=>+m.d.slice(8)===+n[1]||(n[2]?whole(m,w):(' '+norm(m.o)+' ').includes(' '+w+' ')));
+  else if(/^\d{4}$/.test(w))T.push(m=>m.d.slice(0,4)===w||(mon?norm(m.o):text(m)).includes(w));
+  else if(a>=0)T.push(m=>+m.d.slice(5,7)===a+1||(num?whole(m,w):text(m).includes(w)));
+  else if(b>=0)T.push(m=>new Date(m.d.slice(0,4),m.d.slice(5,7)-1,m.d.slice(8)).getDay()===b||text(m).includes(w));
+  else if(w==='home'||w==='away')T.push(m=>m.h===(w==='home'?'H':'A')||text(m).includes(w));
+  else T.push(m=>text(m).includes(w))});
+ return{T,names:W.filter(w=>/[a-z]/.test(w)&&!/^\d/.test(w))}}
+// West scorers, so searching a name can offer their page.
+let SC=[];const scorers_=()=>{if(SC.a!==ALL){SC=['m','w'].flatMap(t=>Object.entries(tally(mine(t).filter(m=>!m.k))).map(([n,l])=>[t,n,norm(n),l.length]));SC.a=ALL}return SC};
 const pool=()=>F.t?mine(F.t):[...ALL].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
-function found(){const q=words(F.q.trim().toLowerCase()),l=pool().filter(m=>(!F.s||m.s===F.s)&&(!F.c||(m.k||m.c)===F.c)&&(!F.r||(res(m)===F.r&&m.k!=='Abandoned'))&&(!F.v||m.h===F.v)&&(!q.length||hit(m,q)));if(!F.old)l.reverse();const any=F.q||F.s||F.c||F.r||F.v||F.t;
- const o=[...new Map(l.filter(m=>q.some(w=>w.length>2&&m.o.toLowerCase().includes(w))).map(m=>[m.t+m.o,m])).values()].slice(0,4);
- $('out').innerHTML=o.map(m=>`<button class="more" data-opp="${E(m.o)}" data-t="${m.t}">${F.t?'Record':m.t==='w'?'Women':'Men'} v ${E(m.o)}</button>`).join('')+`<div class="head" style="margin:16px 0 4px;padding:0"><button class="tiny" data-old>${F.old?'Oldest first':'Newest first'}</button>${any?'<button class="tiny" data-clear>Clear all</button>':''}</div>`+(l.length?list(l,fcap,'data-fmore',!F.t):`<p class="call">No matches found</p>`)}
+function found(){const{T,names}=ask(F.q),l=pool().filter(m=>(!F.s||m.s===F.s)&&(!F.c||(m.k||m.c)===F.c)&&(!F.r||(res(m)===F.r&&m.k!=='Abandoned'))&&(!F.v||m.h===F.v)&&T.every(f=>f(m)));if(!F.old)l.reverse();const any=F.q||F.s||F.c||F.r||F.v||F.t;
+ const o=[...new Map(l.filter(m=>names.some(w=>w.length>2&&norm(m.o).includes(w))).map(m=>[m.t+m.o,m])).values()].slice(0,4),pl=names.join('').length>2?scorers_().filter(x=>(!F.t||x[0]===F.t)&&names.every(w=>x[2].includes(w))).sort((a,b)=>b[3]-a[3]).slice(0,3):[];
+ $('out').innerHTML=o.map(m=>`<button class="more" data-opp="${E(m.o)}" data-t="${m.t}">${F.t?'Record':m.t==='w'?'Women':'Men'} v ${E(m.o)}</button>`).join('')+pl.map(x=>`<button class="more" data-player="${E(x[1])}" data-t="${x[0]}">${E(x[1])}’s player page</button>`).join('')+`<div class="head" style="margin:16px 0 4px;padding:0"><button class="tiny" data-old>${F.old?'Oldest first':'Newest first'}</button>${any?'<button class="tiny" data-clear>Clear all</button>':''}</div>`+(l.length?list(l,fcap,'data-fmore',!F.t):`<p class="call">No matches found</p>`)}
 function search(){const o=(l,v)=>l.map(([a,b])=>`<option value="${E(a)}" ${a===v?'selected':''}>${E(b)}</option>`).join(''),P=pool(),u=k=>[...new Set(P.map(k).filter(Boolean))];
  sheet('Find a West match',`<input id="q" type="search" aria-label="Search matches" placeholder="Opponent, date or scorer" autocomplete="off" value="${E(F.q)}">${chips([['','Everyone'],['m','Men'],['w','Women']],F.t,'who')}<div class="sels"><select data-f="s" aria-label="Season">${o([['','Any season'],...u(m=>m.s).sort().reverse().map(x=>[x,x])],F.s)}</select><select data-f="c" aria-label="Competition">${o([['','Competition'],...u(m=>m.k||m.c).sort().map(x=>[x,x])],F.c)}</select><select data-f="r" aria-label="Result">${o([['','Any result'],['W','Wins'],['D','Draws'],['L','Losses']],F.r)}</select><select data-f="v" aria-label="Venue">${o([['','Any venue'],['H','Home'],['A','Away'],['N','Neutral']],F.v)}</select></div><div id="out" aria-live="polite"></div>`);
  $('q').oninput=e=>{F.q=e.target.value;fcap=20;found()};found();if(!F.q&&stack.length<2&&!stack[0]?.seen){stack[0]&&(stack[0].seen=1);$('q').focus()}}
 
 // ---------- taps ----------
-const keep=f=>{const y=scrollY;f();draw();scrollTo(0,y)};
+const keep=f=>{const y=scrollY;hold(()=>{f();draw()});scrollTo(0,y)};
 document.addEventListener('change',e=>{const f=e.target.dataset.f;if(f){F[f]=e.target.value;fcap=20;found()}if(e.target.id==='psel')setSeason(e.target.value)});
 document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-bar]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();csel=b.dataset.bar;chart();document.querySelector(`[data-bar="${csel}"]`).focus()}});
+let outside=false;const off=e=>{const r=$('dlg').getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};document.addEventListener('pointerdown',e=>{outside=e.target===$('dlg')&&off(e)},true);
 document.addEventListener('click',e=>{
- if(e.target===$('dlg'))return $('dlg').close();
+ if(e.target===$('dlg'))return outside&&off(e)?shut():0;
  const g=e.target.closest('[data-bar]');if(g){csel=g.dataset.bar;return chart()}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(b.id==='find'||'search'in d){F={t:'',q:'',s:'',c:'',r:'',v:'',old:false};fcap=20;return open_(search)}
- if('close'in d)return $('dlg').close();if('back'in d)return back();
- if(d.match)return open_(()=>match(ALL[d.match]));
- if('random'in d){const c=comp(),m=c[Math.random()*c.length|0];return open_(()=>match(m))}
+ if(b.id==='find'||'search'in d){fcap=20;return open_(search)}
+ if('close'in d)return shut();if('back'in d)return back();
+ if(d.match){const m=ALL[d.match];return open_(()=>match(m),adrMatch(m))}
+ if('random'in d){const c=comp(),m=c[Math.random()*c.length|0];return open_(()=>match(m),adrMatch(m))}
  if(d.go)return $(d.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
- const T=d.t||team;if(d.opp)return open_(()=>h2h(d.opp,T));if(d.player)return open_(()=>player(d.player,T));if('who'in d){F.t=d.who;const a=new Set(pool().map(m=>m.k||m.c)),b=new Set(pool().map(m=>m.s));if(!a.has(F.c))F.c='';if(!b.has(F.s))F.s='';fcap=20;const y=stack[0]?.seen;search();return}if('retry'in d){status('checking');return LIVE?refresh():setTimeout(()=>status(''),1200)}if('demo'in d){status(d.demo);return scrollTo({top:0,behavior:'smooth'})}if('csv'in d)return download(b);if('check'in d)return open_(checkSheet);if(d.crowd)return open_(()=>crowdSheet(d.crowd));if(d.run)return open_(()=>runSheet(d.run));if('pens'in d)return open_(penSheet);
- if('fmore'in d){fcap+=20;const y=$('dlg').scrollTop;found();$('dlg').scrollTop=y;return}
- if('old'in d){F.old=!F.old;return found()}if('clear'in d){F={t:'',q:'',s:'',c:'',r:'',v:'',old:F.old};fcap=20;return search()}
+ const T=d.t||team;if(d.opp)return open_(()=>h2h(d.opp,T),adr({vs:d.opp,...who_(T)}));if(d.player)return open_(()=>player(d.player,T),adr({player:d.player,...who_(T)}));if('who'in d){F.t=d.who;const a=new Set(pool().map(m=>m.k||m.c)),b=new Set(pool().map(m=>m.s));if(!a.has(F.c))F.c='';if(!b.has(F.s))F.s='';fcap=20;hold(search);return}if('retry'in d){status('checking');return LIVE?refresh():setTimeout(()=>status(''),1200)}if('demo'in d){status(d.demo);return scrollTo({top:0,behavior:'smooth'})}if('csv'in d)return download(b);if('check'in d)return open_(checkSheet);if(d.crowd)return open_(()=>crowdSheet(d.crowd));if(d.run)return open_(()=>runSheet(d.run));if('pens'in d)return open_(penSheet);
+ if('fmore'in d){const n=fcap;fcap+=20;const y=$('dlg').scrollTop;found();$('dlg').scrollTop=y;$('out').querySelectorAll('.list>*')[n]?.focus({preventScroll:true});return}
+ if('old'in d){F.old=!F.old;return found()}if('clear'in d){F={t:'',q:'',s:'',c:'',r:'',v:'',old:F.old};fcap=20;search();$('q').focus();return}
  if('step'in d)return b.disabled?0:setSeason(d.step);
- if('more'in d)return keep(()=>cap+=20);
- if(d.view){cap=20;view=d.view;if(location.hash!=='#'+view)location.hash=view;return draw(1)}
+ if('more'in d){const n=cap,i=[...$('main').children].indexOf(b.closest('section'));keep(()=>cap+=20);$('main').children[i]?.querySelectorAll('.list>*')[n]?.focus({preventScroll:true});return}
+ if(d.view){if(d.view===view){cap=20;return draw(1)}return nav(()=>{cap=20;view=d.view})}
+ if('all'in d)return nav(()=>{view='seasons';season='all';kind=ven='all';cap=20});
  if(d.team){team=d.team;cap=20;return draw(1)}
- if(d.season){$('dlg').close();team=T;season=d.season;view='seasons';kind=ven='all';cap=20;location.hash=view;return draw(1)}
+ if(d.season){stack=[];$('dlg').close();return nav(()=>{team=T;season=d.season;view='seasons';kind=ven='all';cap=20})}
  if('era'in d)return keep(()=>{era=!era;cap=20});
  for(const[k,f]of[['kind',v=>kind=v],['ven',v=>ven=v],['rec',v=>rec=v],['cmode',v=>cmode=v],['crank',v=>crank=v],['cven',v=>cven=v]])if(d[k])return keep(()=>{f(d[k]);cap=20});
 });
-addEventListener('hashchange',()=>{if(route())draw(1)});
+addEventListener('hashchange',()=>{if(history.state?.view)return;stack=[];if($('dlg').open)$('dlg').close();visit(location.hash.slice(1)||'latest')});
 let ww=innerWidth;addEventListener('resize',()=>{if(innerWidth!==ww){ww=innerWidth;if(view==='crowds')chart()}});
 BASE=JSON.parse($('data').textContent);fillHT(BASE[0]);[ALL,MGR]=BASE;
 if(LIVE){for(const t in TABS_){const x=readSaved(t);if(x&&goodCsv(t,x.text)){texts[t]=x.text;WHEN=0}}
@@ -998,26 +1080,16 @@ ackBar.innerHTML=`<b aria-hidden="true">i</b><span>${ACK.title}</span><svg viewB
 const topRow=document.createElement('div');topRow.className='toprow';$('seek').before(topRow);topRow.append(ackBar,$('seek'));
 ackBar.addEventListener('click',e=>{e.stopPropagation();open_(()=>sheet(ACK.title,`<p>${ACK.intro}</p>${ACK.parts.map(([t,l])=>`<h3 class="h3">${t}</h3><ul class="ackl">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}`))});
 // The word 'credits' closes the pop-up, opens the credits at the foot of the page and goes to them.
-$('dlg').addEventListener('click',e=>{if(!e.target.closest('[data-tocredits]'))return;e.stopPropagation();$('dlg').close();
+$('dlg').addEventListener('click',e=>{if(!e.target.closest('[data-tocredits]'))return;e.stopPropagation();shut();
  const d=[...document.querySelectorAll('.foot details')].find(x=>x.querySelector('summary').textContent==='Credits');if(!d)return;d.open=true;
  requestAnimationFrame(()=>{d.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});d.querySelector('summary').focus({preventScroll:true})})});
-const draw1=draw;draw=top=>{draw1(top);ackBar.hidden=view!=='latest'};
-light();route();draw();if(LIVE)refresh();
+const draw1=draw;draw=top=>{draw1(top);ackBar.hidden=view!=='latest';rails();if(top&&STATE==='lost')status('')};
+try{history.scrollRestoration='manual'}catch(e){}light();visit(location.hash.slice(1)||'latest',deep()>0);if(LIVE)refresh().then(again);
 // Touch: glass swells and lights up under the finger.
 const dock=$('dock');
 document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('.glass');if(g){g.classList.add('press');glow(g,e)}},{passive:true});
 const glow=(g,e)=>{const b=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-b.left+'px');g.style.setProperty('--my',e.clientY-b.top+'px')};
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>document.querySelectorAll('.press').forEach(g=>g.classList.remove('press')));
-// Slide a finger along a pill to drag the marker; it springs to the nearest option.
-for(const g of[$('tabs'),$('team')]){
- const B=[...g.querySelectorAll('button')];let x0=null,at=0,moved=false,was=false,done=-1e4;
- g.addEventListener('pointerdown',e=>{was=g.id==='tabs'&&dock.classList.contains('min');x0=was?null:e.clientX;moved=false});
- g.addEventListener('pointermove',e=>{if(x0===null)return;if(!moved&&Math.abs(e.clientX-x0)<8)return;if(!moved){moved=true;g.setPointerCapture(e.pointerId);g.classList.add('drag')}
-  const b=g.getBoundingClientRect();at=Math.max(0,Math.min(B.length-1,(e.clientX-b.left)/b.width*B.length-.5));g.style.setProperty('--i',at);glow(g,e)});
- const end=e=>{x0=null;if(!moved)return;moved=false;g.classList.remove('drag');done=performance.now();const i=Math.round(at);g.style.setProperty('--i',i);if(e.type==='pointerup')B[i].click();else draw()};
- g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
- g.addEventListener('click',e=>{if(e.isTrusted&&performance.now()-done<350)return e.stopPropagation();if(was){was=false;e.stopPropagation();dock.classList.remove('min')}},true);
-}
 // Tab bar shrinks on the way down and returns on the way up.
 let y0=scrollY;addEventListener('scroll',()=>{const y=scrollY,d=y-y0;if(y<60)dock.classList.remove('min');else if(y+innerHeight<document.documentElement.scrollHeight-4){if(d>8)0;else if(d<-8)dock.classList.remove('min')}if(Math.abs(d)>8||y<60)y0=y},{passive:true});
 $('tabs').addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))dock.classList.remove('min')});
