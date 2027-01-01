@@ -619,6 +619,8 @@ body::before{top:-160px;height:calc(var(--bar-h) + env(safe-area-inset-top) + 16
  .dock #find{width:40px;height:40px;margin:0}body{padding-bottom:60px}
  #note.quiet{bottom:calc(60px + env(safe-area-inset-bottom))}
 }
+/* runs: numbers line up, and matching runs are listed underneath */
+.runs button{display:flex;flex-direction:column;justify-content:flex-start}.runs .rd+.rd{margin-top:4px}
 </style>
 <main><div class="wrap" id="main"></div></main>
 <div class="glass" id="team" role="group" aria-label="Team"><i class="shine"></i><i class="lens"></i><button data-team="m" aria-pressed="true">Men</button><button data-team="w" aria-pressed="false">Women</button></div>
@@ -717,6 +719,9 @@ const span=(a,b)=>{const mo=d=>day(d,{month:'long'}),y=d=>d.slice(0,4);return y(
 const my=d=>day(d,{month:'short',year:'numeric'});
 const RUNS={won:['Wins in a row',r=>r==='W'],unbeaten:['Unbeaten',r=>r!=='L'],drawn:['Draws in a row',r=>r==='D'],winless:['Without a win',r=>r!=='W'],lost:['Losses in a row',r=>r==='L']};
 const longest=(C,t)=>{let b=[],n=[];C.forEach(m=>{if(t(res(m))){n.push(m);if(n.length>b.length)b=[...n]}else n=[]});return b};
+// Every run that matches the longest, newest first.
+const ties=(C,t)=>{const a=[];let n=[];C.forEach(m=>{if(t(res(m)))n.push(m);else{if(n.length)a.push(n);n=[]}});if(n.length)a.push(n);const k=a.reduce((x,r)=>Math.max(x,r.length),0);return a.filter(r=>r.length===k).reverse()};
+const runDates=r=>{const a=my(r[0].d),b=my(r.at(-1).d);return a===b?a:a.slice(-4)===b.slice(-4)?`${a.slice(0,-5)} to ${b}`:`${a} to ${b}`};
 const current=(C,t)=>{let n=0;for(let i=C.length-1;i>=0&&t(res(C[i]));i--)n++;return n};
 const since=()=>team==='w'?'2017/18':era?'the first match on record':CUT;
 
@@ -894,8 +899,8 @@ const V={
 latest(){
  const L=[...mine()].reverse(),m=L[0];if(!m){none_();return}const C=comp(),c=[...C].reverse();document.body.dataset.r=shown(m);
  hero(day(m.d,{weekday:'long',day:'numeric',month:'long'}),badge(m),fixture(m),(pens(m)?pens(m)+'. ':'')+E(compOf(m)),line(m,1)+matchFacts(m),[['Match details',`data-match="${id(m)}"`],['Head to head',`data-opp="${E(m.o)}"`]]);
- const r=res(C.at(-1)),k={W:'won',D:'drawn',L:'lost'}[r],n=current(C,RUNS[k][1]),un=r==='L'?'winless':'unbeaten',u=current(C,RUNS[un][1]),best=longest(C,RUNS[k][1]);
- const say=(n===1?{W:'Won',D:'Drew',L:'Lost'}[r]+' the last match':`${n} ${{W:'wins',D:'draws',L:'losses'}[r]} in a row`)+(u>n?`, ${un==='unbeaten'?'unbeaten in':'no win in'} ${u}`:''),rec=n>=best.length&&n>1?'Our longest run on record':`Longest run of ${{W:'wins',D:'draws',L:'losses'}[r]}: ${best.length}, ${span(best[0].d,best.at(-1).d)}`;
+ const r=res(C.at(-1)),k={W:'won',D:'drawn',L:'lost'}[r],n=current(C,RUNS[k][1]),un=r==='L'?'winless':'unbeaten',u=current(C,RUNS[un][1]),best=longest(C,RUNS[k][1]),tie=ties(C,RUNS[k][1]);
+ const say=(n===1?{W:'Won',D:'Drew',L:'Lost'}[r]+' the last match':`${n} ${{W:'wins',D:'draws',L:'losses'}[r]} in a row`)+(u>n?`, ${un==='unbeaten'?'unbeaten in':'no win in'} ${u}`:''),rec=n>=best.length&&n>1?`Our ${tie.length>1?'joint longest':'longest'} run on record`:`Longest run of ${{W:'wins',D:'draws',L:'losses'}[r]}: ${best.length}, ${tie.length>2?`on ${tie.length} occasions`:tie.map(r=>span(r[0].d,r.at(-1).d)).join(' and ')}`;
  const t=new Date,q='-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),otd=L.filter(x=>x.d.endsWith(q));
  $('main').innerHTML=`<section><div class="head"><h2>Last five</h2></div><div class="form">${c.slice(0,5).reverse().map(x=>`<button data-match="${id(x)}" aria-label="${fixture(x)} ${score(x)}">${sym(x,'margin:0 auto 8px')}<b>${score(x)}</b></button>`).join('')}</div><button class="run" data-run="${k}"><strong>${say}</strong><small>${rec}</small></button></section>`+
  (otd.length?`<section><div class="head"><h2>On this day</h2></div>${list(otd,50)}</section>`:'')+
@@ -933,7 +938,7 @@ records(){
  const m=R.wins[1][0];
  hero('Biggest win',n2(score(m)),fixture(m),`${day(m.d)}. ${E(m.c||'Competition not added')}`,line(m,1)+matchFacts(m),[['Match details',`data-match="${id(m)}"`],['Head to head',`data-opp="${E(m.o)}"`]]);
  const B=MGR.filter(x=>x[0]===team).map(x=>{const g=C.filter(m=>!isOld(m)&&m.d>=x[2]&&(!x[3]||m.d<=x[3])),c=rec3(g);return[x,g,c]}).reverse();
- $('main').innerHTML=`<section><div class="head"><h2>Longest runs</h2></div><div class="runs">${Object.entries(RUNS).map(([k,[t,f]])=>{const b=longest(C,f);return b.length?`<button data-run="${k}"><small>${t}</small><span class="n3">${b.length}</span><small>${my(b[0].d)} to ${my(b.at(-1).d)}</small></button>`:''}).join('')}</div><p class="s note">League and cup matches since ${since()}</p></section>
+ $('main').innerHTML=`<section><div class="head"><h2>Longest runs</h2></div><div class="runs">${Object.entries(RUNS).map(([k,[t,f]])=>{const a=ties(C,f),x=a.length>5?4:5;return a.length?`<button data-run="${k}"><small>${t}</small><span class="n3">${a[0].length}</span>${a.slice(0,x).map(r=>`<small class="rd">${runDates(r)}</small>`).join('')}${a.length>x?`<small class="rd">and ${a.length-x} more</small>`:''}</button>`:''}).join('')}</div><p class="s note">League and cup matches since ${since()}</p></section>
  <section><div class="head"><h2>Match records</h2></div>${chips(Object.entries(R).map(([k,v])=>[k,v[0]]),rec,'rec')}<p class="s note">League and cup matches since ${since()}</p>${list(R[rec][1])}</section>`+
  (B.length?`<section><div class="head"><h2>Managers</h2></div><div class="list">${B.map(([x,g,c])=>`<div class="mg"><span><strong>${E(x[1])}</strong><small>${x[4]==='?'||team==='m'&&x[2]<CUT.slice(0,4)+'-07-01'?x[3]?'Until '+day(x[3]):'Dates not added':`${x[4]||day(x[2])} to ${x[3]?day(x[3]):'now'}`}<br>${g.length} played: ${c.W} won, ${c.D} drawn, ${c.L} lost</small></span><b>${pct(c.W,g.length)}<small>won</small></b></div>`).join('')}</div><p class="s note">League and cup matches since ${team==='m'?'West joined the National League System in '+CUT:since()}</p></section>`:'');
 },
@@ -975,7 +980,7 @@ function h2h(o,t){const A=mine(t).filter(m=>m.o===o),N=A.filter(m=>t==='w'||era|
  sheet((t==='w'?'Women':'Men')+' v '+E(o),(only?'<div class="tags"><span>Grassroots</span></div>':'')+(!n?'':wdl(c,n)+(say?`<p class="call">${say}</p>`:'')+kv([['Win rate',pct(c.W,n)],['Goals',goalsLine(X)],w?['Biggest win',`${score(w)}, ${day(w.d)}`,`data-match="${id(w)}"`]:null,l?['Heaviest loss',`${score(l)}, ${day(l.d)}`,`data-match="${id(l)}"`]:null]))+(N.length?`<h3 class="h3">${plural(N.length,'meeting')}</h3>${list([...N].reverse(),200)}`:'')+(G.length?`${only?`<h3 class="h3">${plural(G.length,'meeting')}</h3>`:'<h3 class="h3">Grassroots matches</h3><p class="s" style="margin-bottom:8px">Not counted above</p>'}${list([...G].reverse(),200,'',0,1)}`:'')+(t==='m'&&era&&A.some(isOld)?'<p class="s note">These figures include grassroots matches, because you’ve switched them on in Seasons.</p>':''))}
 function player(n,t){const every=tally(mine(t).filter(m=>!m.k))[n]||[],l=tally(comp(t))[n]||every,ol=l.filter(isOld).length,xt=every.length-l.length,per={},cm={};l.forEach(m=>{per[m.s]=(per[m.s]||0)+1;cm[m.c||'Not added']=(cm[m.c||'Not added']||0)+1});const by={};l.forEach(m=>by[id(m)]=(by[id(m)]||0)+1);
  sheet(E(n),`<p class="num">${l.length}</p><p style="margin-bottom:20px">${ol===l.length&&ol?'grassroots goals for West':'league and cup goals for West'}${ol&&ol<l.length?`, including ${ol} in grassroots seasons`:''}${xt?`<br><span class="sub">Plus ${plural(xt,'grassroots goal')}</span>`:''}</p>${seasonBars(per)}<h3 class="h3">Milestones</h3>${kv(miles(n,l).map(([k,m])=>[k===1?'First goal':ord(k)+' goal',`${E(m.o)}, ${day(m.d)}`,`data-match="${id(m)}"`]))}<h3 class="h3">By competition</h3>${kv(Object.entries(cm).sort((a,b)=>b[1]-a[1]).map(([c,n])=>[E(c),n]))}<h3 class="h3">Matches scored in</h3><div class="list">${Object.entries(by).reverse().map(([i,n])=>row(ALL[i],n>1?'×'+n:'1')).join('')}</div>`)}
-function runSheet(k){const[t,f]=RUNS[k],b=longest(comp(),f);sheet(t,`<p class="num">${b.length}</p><p style="margin-bottom:16px">${day(b[0].d)} to ${day(b.at(-1).d)}</p>${list(b,200)}`)}
+function runSheet(k){const[t,f]=RUNS[k],a=ties(comp(),f);sheet(t,`<p class="num">${a[0].length}</p>`+a.map(b=>`<${a.length>1?'h3 class="h3"':'p style="margin-bottom:16px"'}>${day(b[0].d)} to ${day(b.at(-1).d)}</${a.length>1?'h3':'p'}>${list(b,200)}`).join(''))}
 function penSheet(){const P=comp().filter(m=>m.pf!=null).reverse(),w=P.filter(m=>m.pf>m.pa).length;sheet('Penalty shootouts',`<p class="num" style="font-size:48px;margin-bottom:16px">Won ${w}, lost ${P.length-w}</p>${list(P,200)}`)}
 // Every word has to match something. Dates can be typed any normal way, and punctuation doesn't matter.
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’‘`´]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9/]+/g,' ').trim();
@@ -1054,7 +1059,7 @@ function strip(){
  const now=[`Won ${c.W}, drawn ${c.D}, lost ${c.L}`,st&&`Top scorer${st.length>1?'s':''} ${st.map(x=>E(x[0])).join(' and ')}, ${st[0][1].length} goals`,sw&&`Biggest win ${mini(sw)}`,sc&&`Biggest home attendance ${num(sc.at)} v ${E(sc.o)}`].filter(Boolean);
  // Records: every one says when it happened, so none can pass for current form
  const rt=top(A),w=bigW(A)[0],hi=crowd(A),g=[...A].sort((a,b)=>b.f+b.a-a.f-a.a)[0];
- const run=(k,t)=>{const l=longest(A,RUNS[k][1]);return l.length>1&&`${t} ${l.length}, ${current(A,RUNS[k][1])===l.length?'still going':when(l)}`};
+ const run=(k,t)=>{const a=ties(A,RUNS[k][1]),l=a[0]||[];return l.length>1&&`${t} ${l.length}, ${[...new Set(a.map((r,i)=>!i&&current(A,RUNS[k][1])===l.length?'still going':when(r)))].reverse().join(' and ')}`};
  const recs=[w&&`Biggest win ${mini(w)}, ${w.s}`,rt&&`Record scorer${rt.length>1?'s':''} ${rt.map(x=>E(x[0])).join(' and ')}, ${rt[0][1].length} goals`,hi&&`Record home attendance ${num(hi.at)} v ${E(hi.o)}, ${hi.s}`,run('won','Longest winning run'),run('unbeaten','Longest unbeaten run'),g&&g!==w&&`Most goals ${mini(g)}, ${g.s}`].filter(Boolean);
  const n1=old?'Last season':'This season',n2_=era&&team==='m'?'All-time records':'Records since '+since();
  const k=[n1,...now,n2_,...recs].join();if(k===tickKey)return;tickKey=k;
